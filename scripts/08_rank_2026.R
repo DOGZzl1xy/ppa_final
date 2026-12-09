@@ -44,8 +44,10 @@ new <- st_drop_geometry(units) %>%
   inner_join(campus_hist, by = "campus_id") %>%
   mutate(yr = factor(max(train$year), levels = levels(train$yr)))   # no 2026 effect exists yet: reuse the latest year
 
-pred <- fit_predict(train, new)
-full <- fit_predict(train, new, window = "all")
+# Policy weights enter only after prediction, never in model validation.
+prioritize <- function(d) mutate(d, p_score = 5 * p_ksi + 3 * p_ped + p_spd)
+pred <- prioritize(fit_predict(train, new))
+full <- prioritize(fit_predict(train, new, window = "all"))
 
 ranking <- pred %>%
   left_join(attrs %>% select(unit_id, campus_name, school_type, income_group, income_uncertain, med_income,

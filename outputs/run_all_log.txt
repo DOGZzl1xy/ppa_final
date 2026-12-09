@@ -126,123 +126,145 @@ median margin of error as % of the estimate: 29 %
 School-hour analysis rebuilt from committed inputs with Rscript --vanilla scripts/run_review.R
 
 Running 07_model.R
-
-== 1. Out-of-time test (2023-2025), per street-year ==
-(AUC: can the prediction separate streets with at least one such crash from streets with none?)
-  outcome mean_actual mean_pred share_zero MAE_constant MAE_3yr_avg MAE_model RMSE_constant RMSE_3yr_avg RMSE_model AUC_3yr_avg AUC_model
-1     ped       0.098     0.098      0.912        0.207       0.151     0.154         0.335        0.351      0.308       0.656     0.801
-2     spd       0.026     0.025      0.975        0.054       0.049     0.047         0.162        0.182      0.157       0.589     0.803
-3     ksi       0.023     0.022      0.977        0.039       0.042     0.042         0.152        0.172      0.150       0.552     0.799
-4   score       0.436     0.431      0.890        0.831       0.661     0.646         1.464        1.544      1.350       0.676     0.804
-
-calibration of the combined score (test set, by decile of prediction):
-   decile   n predicted actual
-1       1 548      0.04   0.04
-2       2 548      0.06   0.05
-3       3 548      0.08   0.15
-4       4 548      0.11   0.13
-5       5 548      0.17   0.10
-6       6 548      0.27   0.20
-7       7 548      0.39   0.44
-8       8 548      0.55   0.62
-9       9 547      0.83   0.89
-10     10 547      1.80   1.74
-
-== 2. Finding next year's streets with a school-hour event (actual score >= 1: 605 of 5478 street-years, 11.0%) ==
-
-ranked in the top_1pct each year:
-                      AUC ranked_per_year TP FP  FN   TN precision sensitivity specificity mean_actual_score
-School-hour history 0.718              18 30 24 575 4849     0.556       0.050       0.995             3.019
-All-hours history   0.772              18 34 20 571 4853     0.630       0.056       0.996             3.037
-All-hours model     0.805              18 35 19 570 4854     0.648       0.058       0.996             3.333
-School-hour model   0.804              18 33 21 572 4852     0.611       0.055       0.996             3.333
-
-ranked in the top_5pct each year:
-                      AUC ranked_per_year  TP  FP  FN   TN precision sensitivity specificity mean_actual_score
-School-hour history 0.718              91 104 169 501 4704     0.381       0.172       0.965             1.623
-All-hours history   0.772              91 127 146 478 4727     0.465       0.210       0.970             2.055
-All-hours model     0.805              91 137 136 468 4737     0.502       0.226       0.972             2.289
-School-hour model   0.804              91 143 130 462 4743     0.524       0.236       0.973             2.388
-
-== 3. Leave-one-council-district-out (training years) ==
-   council    n mean_score MAE_ped MAE_spd MAE_ksi MAE_score RMSE_score AUC_school AUC_all_on_school AUC_ksi
-1        1 1337      0.521   0.187   0.040   0.029     0.666      1.396      0.858             0.861   0.873
-2       10  826      0.318   0.117   0.064   0.024     0.482      1.176      0.865             0.869   0.850
-3        2 1022      0.422   0.174   0.035   0.023     0.627      1.208      0.802             0.805   0.809
-4        3 1295      0.524   0.213   0.061   0.034     0.785      1.354      0.758             0.758   0.699
-5        4 1218      0.422   0.168   0.060   0.029     0.632      1.255      0.770             0.771   0.704
-6        5 1925      0.564   0.224   0.055   0.034     0.789      1.422      0.799             0.798   0.781
-7        6 1169      0.377   0.158   0.050   0.031     0.606      1.222      0.817             0.818   0.782
-8        7 1463      0.662   0.232   0.069   0.040     0.854      1.763      0.784             0.791   0.876
-9        8 1477      0.628   0.234   0.060   0.034     0.833      1.577      0.811             0.804   0.807
-10       9 1050      0.446   0.169   0.047   0.029     0.631      1.275      0.799             0.796   0.803
-                         setting MAE_score
-1          in-sample (2016-2022)     0.706
-2 leave-one-council-district-out     0.711
-3        out-of-time (2023-2025)     0.646
-
-== 4. Moran's I (5 nearest non-overlapping streets) ==
-                    variable morans_I p_value
-1               actual_score   0.0343  0.0048
-2                  error_ped   0.0101  0.2143
-3                  error_spd   0.0160  0.1092
-4                  error_ksi  -0.0263  0.9723
-5                error_score   0.0009  0.4559
-6 all_hours_error_own_target  -0.0080  0.7092
+# A tibble: 3 × 7
+  outcome     n mean_actual mean_predicted    MAE  RMSE   AUC
+  <chr>   <int>       <dbl>          <dbl>  <dbl> <dbl> <dbl>
+1 ksi      5478      0.0230         0.0221 0.0423 0.150 0.799
+2 ped      5478      0.0984         0.0984 0.154  0.308 0.801
+3 spd      5478      0.0257         0.0251 0.0470 0.157 0.803
+# A tibble: 6 × 8
+  share_flagged outcome    TP    FP    FN    TN sensitivity specificity
+          <dbl> <chr>   <int> <int> <int> <int>       <dbl>       <dbl>
+1          0.01 ksi         7    47   117  5307      0.0565       0.991
+2          0.01 ped        28    26   453  4971      0.0582       0.995
+3          0.01 spd         8    46   130  5294      0.0580       0.991
+4          0.05 ksi        34   239    90  5115      0.274        0.955
+5          0.05 ped       110   163   371  4834      0.229        0.967
+6          0.05 spd        43   230    95  5110      0.312        0.957
+# A tibble: 9 × 8
+  setting     outcome     n mean_actual mean_predicted    MAE  RMSE   AUC
+  <chr>       <chr>   <int>       <dbl>          <dbl>  <dbl> <dbl> <dbl>
+1 in_sample   ksi     12782      0.0164         0.0164 0.0312 0.127 0.824
+2 in_sample   ped     12782      0.132          0.132  0.193  0.378 0.805
+3 in_sample   spd     12782      0.0294         0.0294 0.0542 0.174 0.809
+4 out_of_time ksi      5478      0.0230         0.0221 0.0423 0.150 0.799
+5 out_of_time ped      5478      0.0984         0.0984 0.154  0.308 0.801
+6 out_of_time spd      5478      0.0257         0.0251 0.0470 0.157 0.803
+7 spatial_cv  ksi     12782      0.0164         0.0165 0.0315 0.128 0.804
+8 spatial_cv  ped     12782      0.132          0.132  0.194  0.381 0.800
+9 spatial_cv  spd     12782      0.0294         0.0294 0.0546 0.176 0.793
+# A tibble: 3 × 3
+  outcome morans_I p_value
+  <chr>      <dbl>   <dbl>
+1 ped       0.0101   0.214
+2 spd       0.0160   0.109
+3 ksi      -0.0263   0.972
 
 == Coefficients (training fit; OUT = the crash type being modelled) ==
-                    term estimate_ped estimate_spd estimate_ksi  p_ped  p_spd  p_ksi
-1    log1p(s_OUTsh_lag3)        0.181        0.086       -0.007 0.0050 0.6758 0.9864
-2    log1p(s_OUTsh_lag1)        0.086        0.220        0.590 0.2637 0.4539 0.2817
-3      log1p(s_all_lag3)        0.416        0.793        0.585 0.0000 0.0000 0.0000
-4      log1p(z_OUT_lag3)        0.210        0.119        0.222 0.0000 0.2225 0.1111
-5      log1p(r_OUT_lag3)        0.223       -0.101        0.039 0.0000 0.2353 0.7220
-6         log(street_ft)        0.234        0.477       -0.043 0.0095 0.0092 0.8585
-7  factor(street_class)3       -0.163       -0.060       -0.110 0.0498 0.7293 0.6285
-8  factor(street_class)4       -0.393       -0.610       -0.662 0.0001 0.0036 0.0165
-9  factor(street_class)5       -0.978       -1.066       -1.655 0.0000 0.0006 0.0002
-10           speed30TRUE       -0.046       -0.109       -0.129 0.5781 0.5181 0.5725
-11             n_signals       -0.020       -0.111       -0.050 0.3177 0.0086 0.3830
-12   log1p(bus_activity)        0.096        0.024        0.076 0.0000 0.3721 0.0473
+                    term estimate_ped estimate_spd estimate_ksi  p_ped  p_spd
+1    log1p(s_OUTsh_lag3)        0.181        0.086       -0.007 0.0050 0.6758
+2    log1p(s_OUTsh_lag1)        0.086        0.220        0.590 0.2637 0.4539
+3      log1p(s_all_lag3)        0.416        0.793        0.585 0.0000 0.0000
+4      log1p(z_OUT_lag3)        0.210        0.119        0.222 0.0000 0.2225
+5      log1p(r_OUT_lag3)        0.223       -0.101        0.039 0.0000 0.2353
+6         log(street_ft)        0.234        0.477       -0.043 0.0095 0.0092
+7  factor(street_class)3       -0.163       -0.060       -0.110 0.0498 0.7293
+8  factor(street_class)4       -0.393       -0.610       -0.662 0.0001 0.0036
+9  factor(street_class)5       -0.978       -1.066       -1.655 0.0000 0.0006
+10           speed30TRUE       -0.046       -0.109       -0.129 0.5781 0.5181
+11             n_signals       -0.020       -0.111       -0.050 0.3177 0.0086
+12   log1p(bus_activity)        0.096        0.024        0.076 0.0000 0.3721
+    p_ksi
+1  0.9864
+2  0.2817
+3  0.0000
+4  0.1111
+5  0.7220
+6  0.8585
+7  0.6285
+8  0.0165
+9  0.0002
+10 0.5725
+11 0.3830
+12 0.0473
 Running 08_rank_2026.R
 street units ranked: 1826  | shortlist after de-duplication: 448
 
 Top 15 of the shortlist:
-   shortlist_rank                             school             street score  ped  spd  ksi                type        income pilot cam_existing cam_approved
-1               1              FREIRE CHARTER SCHOOL          MARKET ST  5.51 1.47 0.13 0.20             Charter Middle income FALSE        FALSE        FALSE
-2               2             MULTI-CULTURAL ACADEMY         N BROAD ST  5.24 1.03 0.32 0.37             Charter Middle income FALSE         TRUE        FALSE
-3               3                         YES PHILLY         N BROAD ST  4.59 0.97 0.15 0.31       District high    Low income FALSE         TRUE        FALSE
-4               4         ROMAN CATHOLIC HIGH SCHOOL            VINE ST  4.41 0.89 0.12 0.32 Private / parochial   High income FALSE        FALSE        FALSE
-5               5         TECH FREIRE CHARTER SCHOOL         N BROAD ST  4.04 0.82 0.16 0.28             Charter Middle income FALSE         TRUE        FALSE
-6               6          HIGH SCHOOL OF THE FUTURE       W GIRARD AVE  3.81 0.55 0.23 0.38       District high    Low income  TRUE        FALSE        FALSE
-7               7           (unnamed) 5612 GREENE ST      W CHELTEN AVE  3.70 0.76 0.11 0.26 Private / parochial    Low income FALSE        FALSE        FALSE
-8               8 SOUTH PHILADELPHIA HIGH SCHOOL / S         S BROAD ST  3.68 0.92 0.12 0.16       District high   High income FALSE         TRUE        FALSE
-9               9                  REVOLUTION SCHOOL         S BROAD ST  3.47 0.82 0.07 0.19 Private / parochial   High income FALSE         TRUE        FALSE
-10             10       CREATIVE AND PERFORMING ARTS         S BROAD ST  3.27 0.82 0.07 0.15       District high   High income FALSE         TRUE        FALSE
-11             11                   K012 KIDS SCHOOL          S 12TH ST  3.03 0.77 0.06 0.13 Private / parochial   High income FALSE        FALSE        FALSE
-12             12      SAYRE, WILLIAM L. HIGH SCHOOL          WALNUT ST  3.02 0.61 0.12 0.21       District high Middle income  TRUE        FALSE        FALSE
-13             13           MARIANA BRACETTI ACADEMY     TORRESDALE AVE  2.95 0.55 0.10 0.24             Charter    Low income FALSE        FALSE         TRUE
-14             14            DEBURGOS, J. ELEMENTARY       W LEHIGH AVE  2.93 0.61 0.12 0.20        District K-8    Low income FALSE        FALSE        FALSE
-15             15       MASTERY CHARTER @ GRATZ HIGH W HUNTING PARK AVE  2.85 0.56 0.13 0.21             Charter    Low income FALSE         TRUE        FALSE
+   shortlist_rank                             school             street score
+1               1              FREIRE CHARTER SCHOOL          MARKET ST  5.51
+2               2             MULTI-CULTURAL ACADEMY         N BROAD ST  5.24
+3               3                         YES PHILLY         N BROAD ST  4.59
+4               4         ROMAN CATHOLIC HIGH SCHOOL            VINE ST  4.41
+5               5         TECH FREIRE CHARTER SCHOOL         N BROAD ST  4.04
+6               6          HIGH SCHOOL OF THE FUTURE       W GIRARD AVE  3.81
+7               7           (unnamed) 5612 GREENE ST      W CHELTEN AVE  3.70
+8               8 SOUTH PHILADELPHIA HIGH SCHOOL / S         S BROAD ST  3.68
+9               9                  REVOLUTION SCHOOL         S BROAD ST  3.47
+10             10       CREATIVE AND PERFORMING ARTS         S BROAD ST  3.27
+11             11                   K012 KIDS SCHOOL          S 12TH ST  3.03
+12             12      SAYRE, WILLIAM L. HIGH SCHOOL          WALNUT ST  3.02
+13             13           MARIANA BRACETTI ACADEMY     TORRESDALE AVE  2.95
+14             14            DEBURGOS, J. ELEMENTARY       W LEHIGH AVE  2.93
+15             15       MASTERY CHARTER @ GRATZ HIGH W HUNTING PARK AVE  2.85
+    ped  spd  ksi                type        income pilot cam_existing
+1  1.47 0.13 0.20             Charter Middle income FALSE        FALSE
+2  1.03 0.32 0.37             Charter Middle income FALSE         TRUE
+3  0.97 0.15 0.31       District high    Low income FALSE         TRUE
+4  0.89 0.12 0.32 Private / parochial   High income FALSE        FALSE
+5  0.82 0.16 0.28             Charter Middle income FALSE         TRUE
+6  0.55 0.23 0.38       District high    Low income  TRUE        FALSE
+7  0.76 0.11 0.26 Private / parochial    Low income FALSE        FALSE
+8  0.92 0.12 0.16       District high   High income FALSE         TRUE
+9  0.82 0.07 0.19 Private / parochial   High income FALSE         TRUE
+10 0.82 0.07 0.15       District high   High income FALSE         TRUE
+11 0.77 0.06 0.13 Private / parochial   High income FALSE        FALSE
+12 0.61 0.12 0.21       District high Middle income  TRUE        FALSE
+13 0.55 0.10 0.24             Charter    Low income FALSE        FALSE
+14 0.61 0.12 0.20        District K-8    Low income FALSE        FALSE
+15 0.56 0.13 0.21             Charter    Low income FALSE         TRUE
+   cam_approved
+1         FALSE
+2         FALSE
+3         FALSE
+4         FALSE
+5         FALSE
+6         FALSE
+7         FALSE
+8         FALSE
+9         FALSE
+10        FALSE
+11        FALSE
+12        FALSE
+13         TRUE
+14        FALSE
+15        FALSE
 Running 09_models_tried.R
-
-== Models tried (test 2023-2025; positive school-hour score) ==
-                             model MAE_score RMSE_score MAE_ksi RMSE_ksi AUC_school_event top1pct_school_events top1pct_ranked
-1            A. School-hours model     0.646      1.350   0.042    0.150            0.804                    33             54
-2         B. No year fixed effects     0.635      1.351   0.038    0.150            0.805                    34             54
-3  C. Drop 2020-2021 from training     0.650      1.353   0.043    0.150            0.803                    34             54
-4        D. Own crash history only     0.750      1.411   0.045    0.152            0.679                    29             54
-5    E. Without SEPTA bus activity     0.648      1.356   0.042    0.150            0.802                    32             54
-6 F. + neighbourhood fixed effects     0.644      1.360   0.042    0.151            0.802                    33             54
-7 G. Two-part (logistic x Poisson)     0.641      1.348   0.042    0.150            0.806                    33             54
-8          H. All-hours comparator        NA         NA      NA       NA            0.805                    35             54
-
-== Does modelling school hours directly help predict school-hour crashes? ==
-              ranking AUC_any_school_hour_score AUC_school_score_ge_5 AUC_high_risk_all_hours
-1 School-hour history                     0.718                 0.729                   0.771
-2   All-hours history                     0.772                 0.806                   0.841
-3     All-hours model                     0.805                 0.843                   0.862
-4   School-hour model                     0.804                 0.839                   0.857
+                              model outcome    n mean_actual mean_predicted        MAE      RMSE       AUC
+1             A. School-hours model     ksi 5478  0.02300110     0.02208159 0.04233668 0.1496001 0.7986424
+2             A. School-hours model     ped 5478  0.09839357     0.09838474 0.15376133 0.3082524 0.8005254
+3             A. School-hours model     spd 5478  0.02573932     0.02506406 0.04700604 0.1568864 0.8026611
+4          B. No year fixed effects     ksi 5478  0.02300110     0.01696239 0.03779497 0.1497808 0.7969991
+5          B. No year fixed effects     ped 5478  0.09839357     0.10046704 0.15489220 0.3085881 0.8005737
+6          B. No year fixed effects     spd 5478  0.02573932     0.02490075 0.04686992 0.1568854 0.8025525
+7   C. Drop 2020-2021 from training     ksi 5478  0.02300110     0.02286486 0.04291661 0.1495123 0.7912090
+8   C. Drop 2020-2021 from training     ped 5478  0.09839357     0.09816934 0.15455422 0.3093349 0.8001980
+9   C. Drop 2020-2021 from training     spd 5478  0.02573932     0.02497680 0.04683720 0.1568257 0.8006364
+10        D. Own crash history only     ksi 5478  0.02300110     0.02344802 0.04506632 0.1519483 0.5512015
+11        D. Own crash history only     ped 5478  0.09839357     0.10713350 0.17382271 0.3206907 0.6563096
+12        D. Own crash history only     spd 5478  0.02573932     0.02771895 0.05134092 0.1604245 0.5890633
+13    E. Without SEPTA bus activity     ksi 5478  0.02300110     0.02187518 0.04219958 0.1496443 0.7975669
+14    E. Without SEPTA bus activity     ped 5478  0.09839357     0.09724914 0.15420264 0.3099253 0.7981814
+15    E. Without SEPTA bus activity     spd 5478  0.02573932     0.02496882 0.04694655 0.1569735 0.8016990
+16 F. + neighbourhood fixed effects     ksi 5478  0.02300110     0.02139789 0.04183841 0.1513851 0.7144515
+17 F. + neighbourhood fixed effects     ped 5478  0.09839357     0.09888100 0.15386037 0.3119959 0.8008150
+18 F. + neighbourhood fixed effects     spd 5478  0.02573932     0.02509030 0.04702880 0.1580719 0.7681553
+19 G. Two-part (logistic x Poisson)     ksi 5478  0.02300110     0.02193407 0.04221986 0.1495287 0.7988623
+20 G. Two-part (logistic x Poisson)     ped 5478  0.09839357     0.09760594 0.15231021 0.3083140 0.8025678
+21 G. Two-part (logistic x Poisson)     spd 5478  0.02573932     0.02530150 0.04721393 0.1568862 0.8027941
+22                     H. All hours     ksi 5478  0.02300110             NA         NA        NA 0.8104123
+23                     H. All hours     ped 5478  0.09839357             NA         NA        NA 0.8003561
+24                     H. All hours     spd 5478  0.02573932             NA         NA        NA 0.7998955
 
 == How sparse is each outcome? (test years; 'sh' = school hours) ==
   outcome crashes_per_year_all_streets mean_per_street_year share_zero
@@ -252,69 +274,46 @@ Running 09_models_tried.R
 4 s_pedsh                      179.667                0.098      0.912
 5 s_spdsh                       47.000                0.026      0.975
 6 s_ksish                       42.000                0.023      0.977
-
-== Campus as the unit vs street as the unit (ranking campuses by next-year campus score) ==
-                                model AUC_top5pct_campus                                                                    note
-1                I. Campus-unit model              0.786                              Campus aggregation pools different streets
-2 Street-unit model, summed to campus              0.785 Identifies the street. Summing can count shared crashes more than once.
 Running 10_figures.R
 Spherical geometry (s2) switched off
-figures written: calibration.png, crash_trends.png, equity_allocation.png, equity_errors.png, error_map.png, moran_scatter.png, ranking_test.png, selection_comparison.png, unit_definition.png
 Running 11_equity.R
-
-== A. Share of top-ranked street-years by income group (test 2023-2025) ==
-              ranking Low income Middle income High income
-1         All streets       42.6          29.8        27.7
-2 School-hour history       47.6          25.3        27.1
-3   All-hours history       52.7          28.6        18.7
-4     All-hours model       53.8          28.9        17.2
-5   School-hour model       51.6          28.6        19.8
-
-== A. Share of top 5% by school type ==
-              ranking Charter District K-8 District high District special education (Widener) Private / parochial
-1         All streets    21.5         40.4          16.2                                  0.1                21.9
-2 School-hour history    25.6         25.6          22.0                                  0.7                26.0
-3   All-hours history    26.7         24.2          23.8                                  1.1                24.2
-4     All-hours model    28.9         22.7          24.5                                  1.1                22.7
-5   School-hour model    26.4         20.1          26.4                                  1.1                26.0
-
-== A. Streets that enter / leave the top 5% when the forecast replaces school-hour history ==
-                        change street_years school_event_share mean_actual_score low_income_share high_income_share arterial_share
-1       enters (forecast only)          123              0.528             2.520            0.545             0.154          0.959
-2                      in both          150              0.520             2.280            0.493             0.233          0.973
-3 leaves (school history only)          123              0.211             0.821            0.455             0.317          0.667
 
 == A. Composition of the 2026 shortlist ==
   top low_income middle_income high_income district_k8 district_high charter private_parochial council_districts_represented existing_corridor_cameras city_pilot_zones
 1   5          1             3           1           0             1       3                 1                             2                         3                0
 2  20          9             4           7           1             7       5                 7                             8                         9                3
 3  50         23            17          10          12            12      13                12                            10                        14                4
-
-== B. Errors by income group ==
-          group streets mean_actual  bias  MAE RMSE   AUC school_events ranked TP  FN FP miss_rate false_alarm_rate
-1    Low income     777        0.46  0.04 0.74 1.45 0.775           264    141 63 201 78      0.76            0.038
-2 Middle income     544        0.46 -0.04 0.63 1.30 0.813           191     78 46 145 32      0.76            0.022
-3   High income     505        0.37 -0.03 0.52 1.23 0.837           150     54 34 116 20      0.77            0.015
-
-== B. Same, only campuses whose income group is certain ==
-          group streets mean_actual  bias  MAE RMSE   AUC school_events ranked TP FN FP miss_rate false_alarm_rate
-1    Low income     331        0.41  0.13 0.73 1.34 0.780           100     74 30 70 44      0.70            0.049
-2 Middle income      46        0.86 -0.27 0.87 1.62 0.841            30     13 10 20  3      0.67            0.028
-3   High income     301        0.34  0.00 0.49 1.23 0.837            79     33 19 60 14      0.76            0.017
-
-== B. Errors by school type (Widener excluded) ==
-                group streets mean_actual  bias  MAE RMSE   AUC school_events ranked TP  FN FP miss_rate false_alarm_rate
-1             Charter     393        0.48  0.01 0.70 1.43 0.781           143     72 38 105 34      0.73            0.033
-2        District K-8     737        0.37 -0.02 0.59 1.28 0.774           219     55 23 196 32      0.89            0.016
-3       District high     296        0.51  0.03 0.73 1.37 0.832           116     72 41  75 31      0.65            0.040
-4 Private / parochial     399        0.44  0.00 0.62 1.36 0.856           125     71 39  86 32      0.69            0.030
-
-== B. Miss rate by income group, each ranking (top 5%) ==
-              ranking Low income Middle income High income
-1 School-hour history       0.85          0.84        0.77
-2   All-hours history       0.78          0.80        0.79
-3     All-hours model       0.77          0.76        0.80
-4   School-hour model       0.76          0.76        0.77
+                     dimension outcome               group    n mean_actual mean_predicted        MAE      RMSE       AUC TP  FP  FN   TN sensitivity specificity
+1                 income_group     ksi          Low income 2331  0.02831403     0.02647902 0.05099778 0.1650056 0.8035610 19 151  46 2115  0.29230769   0.9333628
+2                 income_group     ksi       Middle income 1632  0.02144608     0.02127866 0.04031060 0.1429778 0.8018427 10  58  25 1539  0.28571429   0.9636819
+3                 income_group     ksi         High income 1515  0.01650165     0.01618060 0.03119315 0.1304233 0.7581321  5  30  19 1461  0.20833333   0.9798793
+4                 income_group     ped          Low income 2331  0.09609610     0.11244620 0.17130274 0.3202214 0.7343003 36  95 165 2035  0.17910448   0.9553991
+5                 income_group     ped       Middle income 1632  0.11029412     0.09591604 0.15360729 0.3189588 0.8330597 43  43 113 1433  0.27564103   0.9708672
+6                 income_group     ped         High income 1515  0.08910891     0.07940892 0.12693781 0.2760652 0.8523370 31  25  93 1366  0.25000000   0.9820273
+7                 income_group     spd          Low income 2331  0.03003003     0.02870894 0.05378946 0.1694595 0.8360518 29 118  39 2145  0.42647059   0.9478568
+8                 income_group     spd       Middle income 1632  0.02389706     0.02516866 0.04560261 0.1523782 0.7697616  8  76  30 1518  0.21052632   0.9523212
+9                 income_group     spd         High income 1515  0.02112211     0.01934329 0.03808079 0.1407194 0.7729686  6  36  26 1447  0.18750000   0.9757249
+10 income_group (certain only)     ksi          Low income  993  0.02416918     0.02774464 0.04815865 0.1502025 0.8535862  9  68  15  901  0.37500000   0.9298246
+11 income_group (certain only)     ksi       Middle income  138  0.02898551     0.03298502 0.05613121 0.1603450 0.9458955  3  12   1  122  0.75000000   0.9104478
+12 income_group (certain only)     ksi         High income  903  0.01550388     0.01620735 0.03010400 0.1294604 0.8142610  4  17   9  873  0.30769231   0.9808989
+13 income_group (certain only)     ped          Low income  993  0.08862034     0.12491567 0.17115950 0.3091438 0.7476039 21  48  56  868  0.27272727   0.9475983
+14 income_group (certain only)     ped       Middle income  138  0.21739130     0.12627162 0.22416015 0.4390359 0.8948673 10   2  15  111  0.40000000   0.9823009
+15 income_group (certain only)     ped         High income  903  0.08194906     0.07803321 0.11931928 0.2686155 0.8672296 19  16  47  821  0.28787879   0.9808841
+16 income_group (certain only)     spd          Low income  993  0.02215509     0.02904395 0.04761275 0.1444157 0.8425241  6  51  16  920  0.27272727   0.9474768
+17 income_group (certain only)     spd       Middle income  138  0.05797101     0.04277816 0.09212291 0.2316500 0.6692308  1  21   7  109  0.12500000   0.8384615
+18 income_group (certain only)     spd         High income  903  0.01439646     0.01895570 0.03212636 0.1191066 0.7385480  1  22  12  868  0.07692308   0.9752809
+19                 school_type     ksi             Charter 1179  0.01950806     0.02496387 0.04240131 0.1392277 0.7245374  5  75  18 1081  0.21739130   0.9351211
+20                 school_type     ksi        District K-8 2211  0.01899593     0.01788203 0.03560651 0.1393752 0.7391874  2  49  39 2121  0.04878049   0.9774194
+21                 school_type     ksi       District high  888  0.03378378     0.02775647 0.05612685 0.1746789 0.8605284 12  63  18  795  0.40000000   0.9265734
+22                 school_type     ksi Private / parochial 1197  0.02422723     0.02249800 0.04294617 0.1532105 0.8640780 13  51  15 1118  0.46428571   0.9563730
+23                 school_type     ped             Charter 1179  0.11874470     0.11140927 0.17512180 0.3459541 0.7694366 30  37  90 1022  0.25000000   0.9650614
+24                 school_type     ped        District K-8 2211  0.08548168     0.08035092 0.13975104 0.2930716 0.7792138 18  39 154 2000  0.10465116   0.9808730
+25                 school_type     ped       District high  888  0.10247748     0.12199577 0.17101432 0.3033310 0.7994838 24  51  62  751  0.27906977   0.9364090
+26                 school_type     ped Private / parochial 1197  0.09857978     0.09998458 0.14506734 0.2991175 0.8692363 37  34  65 1061  0.36274510   0.9689498
+27                 school_type     spd             Charter 1179  0.02798982     0.02820782 0.05177886 0.1647908 0.7551221 12  67  20 1080  0.37500000   0.9415867
+28                 school_type     spd        District K-8 2211  0.02306649     0.02114097 0.04168183 0.1474199 0.7682008  8  58  43 2102  0.15686275   0.9731481
+29                 school_type     spd       District high  888  0.03378378     0.03077759 0.05802920 0.1837686 0.8756229 17  57  11  803  0.60714286   0.9337209
+30                 school_type     spd Private / parochial 1197  0.02088555     0.02472642 0.04247378 0.1391525 0.8472696  5  47  20 1125  0.20000000   0.9598976
 
 == C. Reported crashes by income group ==
    income_group    period streets crashes_per_street_year ksi_per_street_year ped_per_street_year ksi_share_of_reported ped_share_of_reported
@@ -324,27 +323,25 @@ Running 11_equity.R
 4 Middle income 2021-2025     544                   0.401               0.019               0.106                 0.048                 0.264
 5   High income 2016-2019     505                   0.480               0.013               0.121                 0.028                 0.252
 6   High income 2021-2025     505                   0.326               0.022               0.091                 0.067                 0.280
-
-== D. Context: what kind of street and neighbourhood is ranked at the top ==
-                 set street_years on_arterial speed_limit_30plus households_without_car poverty_rate low_income_share
-1        All streets         5478       0.227              0.095                  0.291        0.238            0.426
-2 Top 1% of forecast           54       1.000              0.741                  0.447        0.299            0.500
-3 Top 5% of forecast          273       0.967              0.608                  0.367        0.281            0.516
-equity tables and figures written
-Running 12_top5.R
-  sites_per_year   fit              method      year  n events event_share mean_school_score school_points ped spd ksi school_ge_3 school_ge_5 school_ge_8 school_ge_11 all_hours_ge_8 reverse_events
-1              5 fixed    all_drop_2020_21 2023-2025 15      9   0.6000000          3.000000            45  12   4   1           8           5           1            1             14              9
-2              5 fixed     all_hours_model 2023-2025 15      9   0.6000000          3.000000            45  12   4   1           8           5           1            1             14              9
-3              5 fixed         history_all 2023-2025 15      8   0.5333333          2.866667            43  13   4   0           8           4           1            1             14              8
-4              5 fixed      history_school 2023-2025 15     12   0.8000000          5.200000            78  18   4   4          12           8           5            1             13             11
-5              5 fixed school_drop_2020_21 2023-2025 15     10   0.6666667          4.066667            61  17   5   1           9           6           3            2             15             10
-6              5 fixed        school_model 2023-2025 15     10   0.6666667          4.066667            61  17   5   1           9           6           3            2             15             10
-  reverse_mean_school_score
-1                  3.000000
-2                  3.000000
-3                  2.866667
-4                  4.733333
-5                  4.066667
-6                  4.066667
+Running 12_annual_validation.R
+            fit year outcome    n mean_actual mean_predicted        MAE      RMSE       AUC
+1  annual_refit 2023     ksi 1826  0.02245345     0.02305807 0.04252522 0.1451087 0.8241306
+2  annual_refit 2023     ped 1826  0.09857612     0.10069676 0.15750024 0.3093476 0.7832376
+3  annual_refit 2023     spd 1826  0.02957284     0.02634847 0.05131894 0.1670180 0.8540689
+4  annual_refit 2024     ksi 1826  0.01861993     0.02194897 0.03878279 0.1390803 0.7762849
+5  annual_refit 2024     ped 1826  0.10240964     0.09745394 0.15547599 0.3196642 0.8090762
+6  annual_refit 2024     spd 1826  0.02792990     0.02870887 0.05176569 0.1646729 0.7902794
+7  annual_refit 2025     ksi 1826  0.02792990     0.01720154 0.04228220 0.1641724 0.8004167
+8  annual_refit 2025     ped 1826  0.09419496     0.09825364 0.14905510 0.2952428 0.8112430
+9  annual_refit 2025     spd 1826  0.01971522     0.02577617 0.04256724 0.1371888 0.7420857
+10        fixed 2023     ksi 1826  0.02245345     0.02305807 0.04252522 0.1451087 0.8241306
+11        fixed 2023     ped 1826  0.09857612     0.10069676 0.15750024 0.3093476 0.7832376
+12        fixed 2023     spd 1826  0.02957284     0.02634847 0.05131894 0.1670180 0.8540689
+13        fixed 2024     ksi 1826  0.01861993     0.02250792 0.03931837 0.1391112 0.7733441
+14        fixed 2024     ped 1826  0.10240964     0.09932786 0.15632219 0.3192145 0.8084494
+15        fixed 2024     spd 1826  0.02792990     0.02547888 0.04912972 0.1648513 0.7910259
+16        fixed 2025     ksi 1826  0.02792990     0.02067880 0.04516646 0.1634996 0.7955518
+17        fixed 2025     ped 1826  0.09419496     0.09512959 0.14746156 0.2957444 0.8097180
+18        fixed 2025     spd 1826  0.01971522     0.02336482 0.04056946 0.1370001 0.7405649
 Running check_review.R
-Verified school targets, lags, both replay rankings, overlaps, scores and forecast history.
+Verified count forecasts, time splits, district coverage, event metrics, group totals and 2026 shortlist.

@@ -2,8 +2,7 @@
 # Figures for the write-up. Output: figures/*.png
 #   unit_definition.png   - how one school becomes several street units
 #   crash_trends.png      - citywide crash counts by year (reporting breaks)
-#   calibration.png       - predicted vs actual score by decile
-#   ranking_test.png      - positive school-hour scores found in the top 1% / 5% of each ranking
+#   roc_by_outcome.png   - event discrimination for each crash type
 #   error_map.png         - where the forecast was wrong
 #   moran_scatter.png     - Moran scatterplot of test errors
 
@@ -89,51 +88,46 @@ g <- ggplot(tr, aes(year, value)) + geom_line(colour = BLUE, linewidth = .9) + g
        x = NULL, y = "Crashes per year") + base
 ggsave("figures/crash_trends.png", g, width = 8, height = 5.5, dpi = 150)
 
-# ---- 3. calibration ----------------------------------------------------------
-g <- ggplot(res$calibration, aes(predicted, actual)) +
+# ---- 3. Discrimination for the presence of each crash type -------------------
+source("scripts/_model_spec.R")
+roc_data <- bind_rows(lapply(OUTCOMES, function(o) {
+  z <- filter(res$test, outcome == o)
+  r <- pROC::roc(z$event, z$predicted, quiet = TRUE, direction = "<")
+  tibble(fpr = 1 - r$specificities, tpr = r$sensitivities,
+         panel = sprintf("%s   |   AUC %.3f", OUTCOME_NAMES[o], as.numeric(r$auc)))
+}))
+g <- ggplot(roc_data, aes(fpr, tpr)) +
   geom_abline(slope = 1, intercept = 0, colour = "grey60", linetype = "22") +
-  geom_point(colour = BLUE, size = 2.5) +
-  labs(title = "School-hour scores by forecast decile", subtitle = "Test years 2023-2025. Each point is one tenth of all street-years, grouped by predicted score.\nDashed line = perfect agreement.",
-       x = "Mean predicted score", y = "Mean actual score") + base
-ggsave("figures/calibration.png", g, width = 6, height = 5, dpi = 150)
+  geom_path(colour = BLUE, linewidth = .85) + facet_wrap(~panel, nrow = 1) +
+  coord_equal() + labs(title = "Which streets will see a school-hour crash?",
+    subtitle = "Each curve uses the predicted count for one crash type, 2023–2025. The dashed line shows chance discrimination.",
+    x = "False positive rate (1 − specificity)", y = "True positive rate (sensitivity)") + base
+ggsave("figures/roc_by_outcome.png", g, width = 11, height = 4.5, dpi = 150)
 
-# ---- 4. ranking test ---------------------------------------------------------
-rt <- bind_rows(lapply(names(res$compare), function(nm) {
-  m <- res$compare[[nm]]
-  tibble(set = ifelse(nm == "top_1pct", "Top 1% of the ranking", "Top 5% of the ranking"), method = rownames(m), precision = m[, "precision"],
-         lab = sprintf("%d of %d", m[, "TP"], m[, "TP"] + m[, "FP"]))
-})) %>% mutate(method = factor(method, levels = rev(rownames(res$compare[[1]]))))
-g <- ggplot(rt, aes(precision, method)) + geom_col(aes(fill = method == "School-hour model"), width = .6, show.legend = FALSE) +
-  geom_text(aes(label = lab), hjust = -0.1, size = 3.3) + facet_wrap(~set) +
-  scale_fill_manual(values = c(`TRUE` = BLUE, `FALSE` = "grey70")) +
-  scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), limits = c(0, 1.08), breaks = seq(0, 1, .25)) +
-  labs(title = "Which ranked streets had a school-hour crash?",
-       subtitle = "2023-2025, before de-duplication. Labels show positive school-hour scores among selected street-years.",
-       x = "Share with a positive school-hour score", y = NULL) + base
-ggsave("figures/ranking_test.png", g, width = 9, height = 3.8, dpi = 150)
+# ---- 4. Annual mean residuals in crashes per street --------------------------
+err <- res$error_by_unit %>% arrange(outcome, unit_id) %>% group_by(outcome) %>%
+  mutate(lag_error = lag.listw(res$moran_weights, error)) %>% ungroup() %>%
+  left_join(res$moran, by = "outcome") %>%
+  mutate(panel = sprintf("%s   |   I = %.3f", OUTCOME_NAMES[outcome], morans_I))
+xy <- st_geometry(suppressWarnings(st_centroid(units)))[match(err$unit_id, units$unit_id)]
+P <- st_sf(err, geometry = xy) %>% arrange(abs(error))
+g <- ggplot() + geom_sf(data = city, fill = "grey96", colour = "grey70", linewidth = .25) +
+  geom_sf(data = P, aes(colour = error), size = .72) + facet_wrap(~panel, nrow = 1) +
+  scale_colour_gradient2(low = BLUE, mid = "grey86", high = RED, midpoint = 0,
+    limits = c(-.5,.5), oob = scales::squish, breaks = c(-.5, 0, .5),
+    labels = c("−0.5 or less", "0", "+0.5 or more"), name = "Crashes per year") +
+  labs(title = "Where did the forecast miss?", subtitle = "Average observed minus predicted school-hour crashes, 2023–2025. Red indicates underprediction and blue overprediction.") +
+  theme_void(base_size = 11) + theme(plot.title = element_text(face = "bold"),
+    plot.subtitle = element_text(size = 9), legend.position = "bottom",
+    plot.background = element_rect(fill = "white", colour = NA))
+ggsave("figures/error_map.png", g, width = 11, height = 5.4, dpi = 150)
 
-# ---- 5. error map and Moran scatterplot --------------------------------------
-err  <- res$error_by_unit
-U    <- units[match(err$unit_id, units$unit_id), ]
-
-P <- st_sf(err, geometry = st_geometry(suppressWarnings(st_centroid(U)))) %>%
-  mutate(ec = pmax(pmin(e_score, 4), -4)) %>% arrange(abs(e_score))
-g <- ggplot() + geom_sf(data = city, fill = "grey96", colour = "grey70", linewidth = .3) + geom_sf(data = P, aes(colour = ec), size = 1.1) +
-  scale_colour_gradient2(low = BLUE, mid = "grey88", high = RED, midpoint = 0, limits = c(-4, 4), breaks = c(-4, -2, 0, 2, 4),
-                         labels = c("-4 or less", "-2", "0", "+2", "+4 or more"), name = "Actual minus\npredicted score\n(per year)") +
-  labs(title = "School-hour forecast errors, 2023-2025", subtitle = "One dot per street unit. Red means the observed score exceeded the forecast. Blue means it fell below.") +
-  theme_void(base_size = 11) +
-  theme(plot.title = element_text(face = "bold"), plot.subtitle = element_text(size = 9, colour = "grey30"),
-        legend.position = "inside", legend.position.inside = c(.85, .25), plot.background = element_rect(fill = "white", colour = NA))
-ggsave("figures/error_map.png", g, width = 7, height = 7.5, dpi = 150)
-
-err$lag_e <- lag.listw(res$moran_weights, err$e_score)
-I <- res$moran$morans_I[res$moran$variable == "error_score"]
-g <- ggplot(err, aes(e_score, lag_e)) + geom_hline(yintercept = 0, colour = "grey60") + geom_vline(xintercept = 0, colour = "grey60") +
-  geom_point(alpha = .35, size = 1, colour = "grey25") + geom_smooth(method = "lm", se = FALSE, colour = RED, linewidth = .8, formula = y ~ x) +
-  labs(title = sprintf("School-hour residuals, Moran’s I = %.3f", I),
-       subtitle = "Each point represents a street and its five nearest neighbors with non-overlapping buffers.",
-       x = "This street's error (actual minus predicted score)", y = "Average error of its neighbours") + base
-ggsave("figures/moran_scatter.png", g, width = 6.5, height = 5.5, dpi = 150)
-
-message("figures written: ", paste(list.files("figures"), collapse = ", "))
+g <- ggplot(err, aes(error, lag_error)) + geom_hline(yintercept = 0, colour = "grey70") +
+  geom_vline(xintercept = 0, colour = "grey70") +
+  geom_point(alpha = .32, size = .85, colour = "grey25") +
+  geom_smooth(method = "lm", se = FALSE, colour = RED, linewidth = .75, formula = y ~ x) +
+  facet_wrap(~panel, nrow = 1, scales = "free") +
+  labs(title = "Spatial clustering of school-hour forecast errors",
+       subtitle = "Mean annual errors, 2023–2025. Each street is paired with its five nearest non-overlapping neighbours. Panel scales vary.",
+       x = "Observed minus predicted crashes", y = "Mean error of neighbours") + base
+ggsave("figures/moran_scatter.png", g, width = 11, height = 4.3, dpi = 150)

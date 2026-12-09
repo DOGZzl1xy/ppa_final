@@ -1,4 +1,4 @@
-# Shared by the annual replay and the live shortlist. Supply all eligible units
+# Shared by the 2026 shortlist and its ordering scenarios. Supply all eligible units
 # for a single year. A new call starts with no sites reserved from prior years.
 street_conflicts <- function(units) {
   stopifnot(!anyDuplicated(units$unit_id), !anyNA(units$stname), sf::st_crs(units)$epsg == 2272)

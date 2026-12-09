@@ -3,10 +3,7 @@
 # Street outcomes and own-type lags use this window. Context stays all-hours.
 
 OUTCOMES <- c("ped", "spd", "ksi")           # pedestrian, speeding-related, killed-or-seriously-injured
-W <- c(ksi = 5, ped = 3, spd = 1)            # the city's own scoring weights (March 2025 memo)
-EVENT_MIN <- 1L  # any positive school-window score, for evaluation only
-RANKINGS <- c("School-hour history" = "city_like", "All-hours history" = "back5",
-              "All-hours model" = "p_all", "School-hour model" = "p_score")
+OUTCOME_NAMES <- c(ped = "Pedestrian", spd = "Speeding-related", ksi = "Fatal or serious injury")
 
 # Predictors. OUT is replaced by the outcome being modelled.
 #   s_ = this street unit, z_ = all fronting streets of the same campus,
@@ -30,16 +27,11 @@ model_formula <- function(o, rhs = RHS, window = c("school", "all"), prefix = "s
   as.formula(paste0(prefix, o, suffix, " ~ ", gsub("OUT", o, rhs, fixed = TRUE)))
 }
 
-score_of <- function(ksi, ped, spd) W[["ksi"]] * ksi + W[["ped"]] * ped + W[["spd"]] * spd
-
-# Fit the three Poisson models on `train`, add predictions p_ped / p_spd / p_ksi
-# and the combined p_score to `new`.
 fit_predict <- function(train, new, rhs = RHS, window = "school") {
   for (o in OUTCOMES) {
     m <- glm(model_formula(o, rhs, window), family = poisson, data = train)
     new[[paste0("p_", o)]] <- predict(m, new, type = "response")
   }
-  new$p_score <- score_of(new$p_ksi, new$p_ped, new$p_spd)
   new
 }
 
@@ -50,29 +42,31 @@ auc1 <- function(p, y) {
   as.numeric(pROC::auc(pROC::roc(y, p, quiet = TRUE, direction = "<")))
 }
 
-# Confusion matrix for "ranked in the top `share` of streets that year" vs any school-hour event.
-top_share_confusion <- function(d, score_col, share) {
-  n <- round(share * dplyr::n_distinct(d$unit_id))
-  d <- d %>% dplyr::group_by(year) %>%
-    dplyr::mutate(flag = rank(-.data[[score_col]], ties.method = "first") <= n) %>% dplyr::ungroup()
-  c(AUC = auc1(d[[score_col]], d$event), ranked_per_year = n,
-    TP = sum(d$flag & d$event), FP = sum(d$flag & !d$event), FN = sum(!d$flag & d$event), TN = sum(!d$flag & !d$event),
-    precision = sum(d$flag & d$event) / sum(d$flag),
-    sensitivity = sum(d$flag & d$event) / sum(d$event),
-    specificity = sum(!d$flag & !d$event) / sum(!d$event),
-    mean_actual_score = mean(d$score[d$flag]))
+# One row per unit, year and type. Each forecast is in crashes per street-year.
+by_outcome <- function(d) {
+  dplyr::bind_rows(lapply(OUTCOMES, function(o) {
+    y <- d[[paste0("s_", o, "sh")]]
+    p <- d[[paste0("p_", o)]]
+    stopifnot(all(is.finite(p)), all(p >= 0), !anyNA(y))
+    data.frame(unit_id = d$unit_id, year = d$year, outcome = o,
+               actual = y, predicted = p, event = y > 0)
+  }))
 }
 
-
-# Fit both windows on the same panel. Keep the original s_* variables intact.
-compare_windows <- function(train, new) {
-  school <- fit_predict(train, new)
-  full <- fit_predict(train, new, window = "all")
-  school$p_all <- full$p_score
-  school$score <- score_of(new$s_ksish, new$s_pedsh, new$s_spdsh)
-  school$all_score <- score_of(new$s_ksi, new$s_ped, new$s_spd)
-  school$event <- school$score >= EVENT_MIN
-  school$city_like <- score_of(new$s_ksish_lag5, new$s_pedsh_lag5, new$s_spdsh_lag5)
-  school$back5 <- score_of(new$s_ksi_lag5, new$s_ped_lag5, new$s_spd_lag5)
-  school
+# Apply the same diagnostic threshold citywide before splitting into groups.
+flag_events <- function(x, share = .05) {
+  x %>% group_by(outcome, year) %>%
+    arrange(desc(predicted), unit_id, .by_group = TRUE) %>%
+    mutate(flag = row_number() <= round(n() * share)) %>% ungroup()
+}
+count_metrics <- function(x) {
+  x %>% summarise(n = n(), mean_actual = mean(actual), mean_predicted = mean(predicted),
+                  MAE = mae(predicted, actual), RMSE = rmse(predicted, actual),
+                  AUC = auc1(predicted, event), .groups = "drop")
+}
+confusion <- function(x) {
+  x %>% summarise(TP = sum(flag & event), FP = sum(flag & !event),
+                  FN = sum(!flag & event), TN = sum(!flag & !event),
+                  sensitivity = TP / na_if(TP + FN, 0L),
+                  specificity = TN / na_if(TN + FP, 0L), .groups = "drop")
 }

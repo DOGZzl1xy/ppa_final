@@ -15,8 +15,8 @@ steps <- c(
   "09_models_tried.R",         # models tried and dropped
   "10_figures.R",              # figures for the write-up
   "11_equity.R",               # who wins, who loses
-  "12_top5.R",                 # five-site replay and threshold checks
-  "check_review.R"             # verify annual selections and scenario comparisons
+  "12_annual_validation.R",    # out-of-time errors by year and crash type
+  "check_review.R"             # verify model metrics and 2026 rankings
 )
 for (s in steps) {
   message("\n==================== ", s, " ====================")

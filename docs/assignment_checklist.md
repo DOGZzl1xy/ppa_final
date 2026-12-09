@@ -23,9 +23,9 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 
 ## Supporting evidence
 
-- Compare five selections per year in `outputs/tables/top5_summary.csv` and `top5_selected.csv`. Results use the same campus and same-street rules as the 2026 list.
-- Compare school-hour and all-hours rankings on the same observed school-hour events in `models_tried_school_hours.csv` and `replay_by_capacity.csv`. See `figures/selection_comparison.png`.
-- For weights and road length, use `forecast_overlap.csv` and `forecast_scenarios.csv`. See methods section 8.
+- Evaluate all three counts separately using `accuracy_by_outcome.csv`, `annual_validation.csv` and `cv_summary.csv`.
+- Show ROC curves and explain the 1% and 5% diagnostic cutoffs using `figures/roc_by_outcome.png` and `confusion_by_outcome.csv`.
+- Keep the 2026 priority list separate from model validation. See methods sections 2 and 8.
 - The team still needs to publish the Quarto report and link it from every member’s portfolio.
 
 ## Write-up (Quarto, GitHub Pages)
@@ -54,5 +54,5 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 | Decision makers, today’s process and where a forecast helps | Methods section 1 |
 | The product: what, at what unit, when | Methods section 2; `outputs/ranking_2026_shortlist.csv` |
 | What changes next month | Methods section 2 |
-| The evidence | `outputs/tables/top5_summary.csv` and Methods section 8, including the stronger five-year school-hour history at five picks |
+| The evidence | Methods section 8, `outputs/tables/accuracy_by_outcome.csv` and `figures/roc_by_outcome.png` |
 | Who wins, who loses | Methods section 11; `figures/equity_allocation.png`, `equity_errors.png` |
