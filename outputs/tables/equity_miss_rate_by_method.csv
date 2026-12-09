@@ -1,0 +1,10 @@
+"group","ranking","high_risk","found","miss_rate"
+"Low income","City formula (5 yrs back, school hours)",196,51,0.739795918367347
+"Middle income","City formula (5 yrs back, school hours)",95,23,0.757894736842105
+"High income","City formula (5 yrs back, school hours)",76,24,0.684210526315789
+"Low income","5 yrs back, all hours",196,76,0.612244897959184
+"Middle income","5 yrs back, all hours",95,32,0.663157894736842
+"High income","5 yrs back, all hours",76,24,0.684210526315789
+"Low income","Forecast (this model)",196,77,0.607142857142857
+"Middle income","Forecast (this model)",95,37,0.610526315789474
+"High income","Forecast (this model)",76,23,0.697368421052632

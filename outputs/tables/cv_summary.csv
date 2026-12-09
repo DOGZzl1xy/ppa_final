@@ -1,0 +1,4 @@
+"setting","MAE_score"
+"in-sample (2016-2022)",1.63023859352492
+"leave-one-council-district-out",1.64737414555791
+"out-of-time (2023-2025)",1.54031586454643

@@ -1,0 +1,16 @@
+# raw downloads are reproducible with scripts/01_download_data.R
+data/raw/
+
+# R / RStudio / Quarto
+.Rhistory
+.RData
+.Rproj.user/
+.Renviron
+.quarto/
+_site/
+*_cache/
+/.luarc.json
+
+# OS
+.DS_Store
+Thumbs.db

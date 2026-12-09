@@ -1,0 +1,4 @@
+"ranking","AUC_any_school_hour_score","AUC_high_risk_all_hours"
+"city formula (5 yrs back, school hours)",0.717685068508716,0.770725053672237
+"school-hours models (H)",0.804483975625516,0.856545986990713
+"all-hours models (A, final)",0.805313644249898,0.861608530406981

@@ -1,0 +1,3 @@
+"model","AUC_top5pct_campus","note"
+"I. Campus-unit model",0.929377857284834,"Dropped: equally good at ranking campuses, but cannot say WHICH street, and pools streets of very different types"
+"Street-unit model, summed to campus",0.931554362949712,"(kept) also identifies the street, at the legal 1,600 ft scale"
