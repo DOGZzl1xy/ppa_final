@@ -1,11 +1,10 @@
 # 11_equity.R
 # Who wins, who loses. Four questions, all on the out-of-time test (2023-2025):
 #   A. Allocation - where does the top of each ranking land (income, school type,
-#      council district), and how does that change when the city's formula is
+#      council district), and how does that change when school-hour history is
 #      replaced by the forecast?
 #   B. Errors     - where is the model wrong, and in which direction? Misses
-#      (high-risk street not ranked) leave children unprotected; false alarms
-#      (ranked, not high-risk) mean fines without a safety benefit.
+#      use positive school-hour scores at the same citywide cutoff for every group.
 #   C. Reporting  - does the crash data itself look different by income group?
 #   D. Who pays   - context for where fines would fall (descriptive only).
 # Income groups are terciles of tract median household income; because ACS
@@ -32,9 +31,7 @@ te <- readRDS("data/processed/model_results.rds")$test %>%
   left_join(attrs %>% select(unit_id, school_type, income_group, income_uncertain, pct_nocar, pct_poverty,
                              pct_black, pct_hisp, pilot), by = "unit_id")
 
-METHODS <- c(`City formula (5 yrs back, school hours)` = "city_like",
-             `5 yrs back, all hours` = "back5",
-             `Forecast (this model)` = "p_score")
+METHODS <- RANKINGS
 n_units <- n_distinct(te$unit_id)
 flag_top <- function(d, col, share) {
   d %>% group_by(year) %>% mutate(.f = rank(-.data[[col]], ties.method = "first") <= round(share * n_units)) %>% pull(.f)
@@ -62,16 +59,16 @@ cat("\n== A. Share of top 5% by school type ==\n")
 print(as.data.frame(alloc %>% filter(dimension == "school_type", set %in% c("all", "top 5%")) %>%
   transmute(ranking, group, pct = round(100 * share, 1)) %>% pivot_wider(names_from = group, values_from = pct)))
 
-# who moves in and out of the top 5% when the forecast replaces the city formula
+# who moves in and out of the top 5% when the forecast replaces school-hour history
 moves <- te %>% mutate(change = case_when(top5_p_score & !top5_city_like ~ "enters (forecast only)",
-                                          !top5_p_score & top5_city_like ~ "leaves (city formula only)",
+                                          !top5_p_score & top5_city_like ~ "leaves (school history only)",
                                           top5_p_score & top5_city_like  ~ "in both", TRUE ~ NA_character_)) %>%
   filter(!is.na(change)) %>% group_by(change) %>%
-  summarise(street_years = n(), high_risk_share = mean(high), mean_actual_score = mean(score),
+  summarise(street_years = n(), school_event_share = mean(event), mean_actual_score = mean(score),
             low_income_share = mean(income_group == "Low income"), high_income_share = mean(income_group == "High income"),
             arterial_share = mean(street_class %in% 2:3), .groups = "drop")
 write.csv(moves, "outputs/tables/equity_who_moves.csv", row.names = FALSE)
-cat("\n== A. Streets that enter / leave the top 5% when the forecast replaces the city formula ==\n")
+cat("\n== A. Streets that enter / leave the top 5% when the forecast replaces school-hour history ==\n")
 print(as.data.frame(moves %>% mutate(across(where(is.numeric), ~ round(.x, 3)))))
 
 # the 2026 shortlist itself
@@ -94,15 +91,15 @@ err_by <- function(d, group) {
               mean_actual = mean(score), mean_predicted = mean(p_score),
               bias = mean(p_score - score),                         # > 0: over-predicted
               MAE = mae(p_score, score), RMSE = rmse(p_score, score),
-              AUC = if (n_distinct(high) == 2) auc1(p_score, high) else NA_real_,
-              high_risk = sum(high), ranked = sum(top5_p_score),
-              TP = sum(top5_p_score & high), FP = sum(top5_p_score & !high),
-              FN = sum(!top5_p_score & high), TN = sum(!top5_p_score & !high),
-              sensitivity = TP / (TP + FN),                         # share of high-risk streets that were ranked
-              miss_rate = FN / (TP + FN),                           # high-risk but not ranked: children unprotected
-              false_alarm_rate = FP / (FP + TN),                    # ranked but not high-risk: fines without benefit
+              AUC = if (n_distinct(event) == 2) auc1(p_score, event) else NA_real_,
+              school_events = sum(event), ranked = sum(top5_p_score),
+              TP = sum(top5_p_score & event), FP = sum(top5_p_score & !event),
+              FN = sum(!top5_p_score & event), TN = sum(!top5_p_score & !event),
+              sensitivity = TP / (TP + FN),                         # share of positive street-years that were ranked
+              miss_rate = FN / (TP + FN),                           # missed positive school-hour score
+              false_alarm_rate = FP / (FP + TN),                    # ranked with zero school-hour score
               precision = TP / (TP + FP), .groups = "drop") %>%
-    mutate(dimension = group, .before = 1)
+    mutate(dimension = .env$group, .before = 1)
 }
 err_income <- err_by(te, "income_group")
 err_type   <- err_by(te %>% filter(school_type != "District special education (Widener)"), "school_type")
@@ -111,16 +108,16 @@ err_income_certain <- err_by(te %>% filter(!income_uncertain), "income_group") %
 errs <- bind_rows(err_income, err_income_certain, err_type)
 write.csv(errs, "outputs/tables/equity_errors_by_group.csv", row.names = FALSE)
 show <- function(x) as.data.frame(x %>% transmute(group, streets, mean_actual = round(mean_actual, 2), bias = round(bias, 2), MAE = round(MAE, 2),
-  RMSE = round(RMSE, 2), AUC = round(AUC, 3), high_risk, ranked, TP, FN, FP, miss_rate = round(miss_rate, 2), false_alarm_rate = round(false_alarm_rate, 3)))
+  RMSE = round(RMSE, 2), AUC = round(AUC, 3), school_events, ranked, TP, FN, FP, miss_rate = round(miss_rate, 2), false_alarm_rate = round(false_alarm_rate, 3)))
 cat("\n== B. Errors by income group ==\n"); print(show(err_income))
 cat("\n== B. Same, only campuses whose income group is certain ==\n"); print(show(err_income_certain))
 cat("\n== B. Errors by school type (Widener excluded) ==\n"); print(show(err_type))
 
-# the same comparison for the city's formula: does the forecast miss fewer in each group?
+# the same comparison for school-hour history: does the forecast miss fewer in each group?
 miss_cmp <- bind_rows(lapply(names(METHODS), function(m) {
   f <- paste0("top5_", METHODS[[m]])
   te %>% group_by(group = income_group) %>%
-    summarise(ranking = m, high_risk = sum(high), found = sum(.data[[f]] & high), miss_rate = 1 - found / high_risk, .groups = "drop")
+    summarise(ranking = m, school_events = sum(event), found = sum(.data[[f]] & event), miss_rate = 1 - found / school_events, .groups = "drop")
 }))
 write.csv(miss_cmp, "outputs/tables/equity_miss_rate_by_method.csv", row.names = FALSE)
 cat("\n== B. Miss rate by income group, each ranking (top 5%) ==\n")
@@ -133,9 +130,9 @@ panel <- readRDS("data/processed/panel_street.rds") %>%
   left_join(attrs %>% select(unit_id, income_group), by = "unit_id") %>%
   mutate(period = ifelse(year <= 2019, "2016-2019", "2021-2025")) %>% filter(year >= 2016, year != 2020)
 report <- panel %>% group_by(income_group, period) %>%
-  summarise(streets = n_distinct(unit_id), crashes_per_street_year = mean(s_all),
-            ksi_per_street_year = mean(s_ksi), ped_per_street_year = mean(s_ped),
-            ksi_share_of_reported = sum(s_ksi) / sum(s_all), ped_share_of_reported = sum(s_ped) / sum(s_all), .groups = "drop")
+  summarise(streets = n_distinct(unit_id), crashes_per_street_year = mean(s_allsh),
+            ksi_per_street_year = mean(s_ksish), ped_per_street_year = mean(s_pedsh),
+            ksi_share_of_reported = sum(s_ksish) / sum(s_allsh), ped_share_of_reported = sum(s_pedsh) / sum(s_allsh), .groups = "drop")
 write.csv(report, "outputs/tables/equity_reporting_check.csv", row.names = FALSE)
 cat("\n== C. Reported crashes by income group ==\n"); print(as.data.frame(report %>% mutate(across(where(is.numeric), ~ round(.x, 3)))))
 
@@ -166,18 +163,18 @@ g <- ggplot(fa, aes(share, ranking, fill = group)) + geom_col(position = positio
   geom_text(aes(label = paste0(round(100 * share), "%")), position = position_dodge(width = .7), hjust = -0.15, size = 3.2) +
   scale_fill_manual(values = c("Low income" = BLUE, "High income" = ORANGE)) +
   scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), limits = c(0, 0.85)) +
-  labs(title = "The forecast shifts priority toward low-income neighbourhoods",
+  labs(title = "Who appears in the top 5% by tract income?",
        subtitle = "Share of the top 5% of each ranking (test years 2023-2025) in low- and high-income tracts.\nFirst row: share of all school-zone streets. Middle-income tracts not shown.", x = NULL, y = NULL) + base
 ggsave("figures/equity_allocation.png", g, width = 8, height = 4.2, dpi = 150)
 
 fb <- bind_rows(err_income %>% filter(group != "Middle income"), err_type) %>%
-  select(group, `Missed: high-risk but not ranked` = miss_rate, `Ranked but not high-risk` = false_alarm_rate, high_risk) %>%
-  pivot_longer(c(`Missed: high-risk but not ranked`, `Ranked but not high-risk`)) %>%
+  select(group, `Missed positive scores` = miss_rate, `Flagged zero scores` = false_alarm_rate, school_events) %>%
+  pivot_longer(c(`Missed positive scores`, `Flagged zero scores`)) %>%
   mutate(group = factor(group, levels = rev(c("Low income", "High income", "District K-8", "District high", "Charter", "Private / parochial"))))
 g <- ggplot(fb, aes(value, group)) + geom_col(fill = BLUE, width = .6) +
   geom_text(aes(label = paste0(round(100 * value, ifelse(value < .1, 1, 0)), "%")), hjust = -0.15, size = 3.2) +
-  facet_wrap(~name, scales = "free_x") + scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), expand = expansion(mult = c(0, .25))) +
-  labs(title = "Where the model's mistakes fall",
-       subtitle = "Test years 2023-2025; ranked = citywide top 5% of the forecast. Left: share of each group's high-risk street-years that were\nnot ranked. Right: share of each group's other street-years that were ranked.", x = NULL, y = NULL) + base
+  facet_wrap(~factor(name, levels = c("Missed positive scores", "Flagged zero scores")), scales = "free_x") + scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), expand = expansion(mult = c(0, .25))) +
+  labs(title = "School-hour ranking errors by group",
+       subtitle = "Top 5% per year, 2023–2025. Miss rates use positive school-hour scores as the denominator.\nFalse alarm rates use zero scores.", x = NULL, y = NULL) + base
 ggsave("figures/equity_errors.png", g, width = 9, height = 4.2, dpi = 150)
 message("equity tables and figures written")

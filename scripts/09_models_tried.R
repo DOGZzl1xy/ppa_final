@@ -8,7 +8,7 @@
 #   E. without SEPTA bus activity
 #   F. with neighbourhood fixed effects
 #   G. two-part model: logistic "any crash?" x Poisson "how many, if any"
-#   H. school-hours-only outcome (the city's time window)
+#   H. all-hours comparator
 #   I. campus as the unit instead of campus x street
 # Output: outputs/tables/models_tried.csv, outputs/tables/models_tried_campus_unit.csv
 
@@ -23,9 +23,8 @@ dir.create("outputs/tables", recursive = TRUE, showWarnings = FALSE)
 TRAIN <- 2016:2022; TEST <- 2023:2025
 panel <- readRDS("data/processed/panel_street.rds") %>%
   mutate(yr = factor(pmin(year, max(TRAIN))),
-         score    = score_of(s_ksi, s_ped, s_spd),
-         score_sh = score_of(s_ksish, s_pedsh, s_spdsh),
-         high     = score >= HIGH_RISK)
+         score = score_of(s_ksish, s_pedsh, s_spdsh),
+         event = score >= EVENT_MIN)
 # neighbourhoods with fewer than 15 street units are pooled into "other"
 n_nb <- table(panel$neighborhood[!duplicated(panel$unit_id)])
 panel$nb <- ifelse(n_nb[panel$neighborhood] >= 15, panel$neighborhood, "other")
@@ -37,34 +36,34 @@ evaluate <- function(pred, label, note) {
   top <- top_share_confusion(pred, "p_score", 0.01)
   tibble(model = label,
          MAE_score = mae(pred$p_score, pred$score), RMSE_score = rmse(pred$p_score, pred$score),
-         MAE_ksi = mae(pred$p_ksi, pred$s_ksi), RMSE_ksi = rmse(pred$p_ksi, pred$s_ksi),
-         AUC_high_risk = auc1(pred$p_score, pred$high),
-         top1pct_high_risk = unname(top["TP"]), top1pct_ranked = unname(top["TP"] + top["FP"]),
-         why_dropped = note)
+         MAE_ksi = mae(pred$p_ksi, pred$s_ksish), RMSE_ksi = rmse(pred$p_ksi, pred$s_ksish),
+         AUC_school_event = auc1(pred$p_score, pred$event),
+         top1pct_school_events = unname(top["TP"]), top1pct_ranked = unname(top["TP"] + top["FP"]),
+         notes = note)
 }
 
 res <- list()
-res$A <- evaluate(fit_predict(tr, te), "A. Final model", "(kept)")
+res$A <- evaluate(fit_predict(tr, te), "A. School-hours model", "(kept)")
 
 res$B <- evaluate(fit_predict(tr, te, rhs = sub(" \\+ yr$", "", RHS)), "B. No year fixed effects",
                   "Similar AUC. Keep year effects to account for citywide shifts.")
 
 res$C <- evaluate(fit_predict(tr %>% filter(!year %in% 2020:2021), te), "C. Drop 2020-2021 from training",
-                  "Drops 29% of training rows with little change. Lags still include 2020-2021.")
+                  "Drops 29% of training rows. Lags still include 2020-2021.")
 
 res$D <- evaluate(fit_predict(tr, te, rhs = "log1p(s_OUT_lag3) + log1p(s_OUT_lag1) + yr"), "D. Own crash history only",
-                  "Clearly worse: nearby crashes and street type carry information beyond the street's own past")
+                  "Removes surrounding context, total crash history and road attributes")
 
 res$E <- evaluate(fit_predict(tr, te, rhs = sub(" \\+ log1p\\(bus_activity\\)", "", RHS)), "E. Without SEPTA bus activity",
-                  "Bus activity kept: significant for pedestrian crashes, small improvement")
+                  "Tests the 2019 ridership proxy")
 
 res$F <- evaluate(fit_predict(tr, te, rhs = paste(RHS, "+ nb")), "F. + neighbourhood fixed effects",
-                  "No improvement out of time; adds about 50 parameters")
+                  "Adds neighborhood indicators")
 
 # G. two-part model
 two_part <- te
 for (o in OUTCOMES) {
-  y  <- paste0("s_", o)
+  y  <- paste0("s_", o, "sh")
   d  <- tr; d$any <- as.integer(d[[y]] > 0)
   f  <- model_formula(o)
   m1 <- glm(update(f, any ~ .), binomial, d)                 # any crash of this type?
@@ -73,30 +72,25 @@ for (o in OUTCOMES) {
 }
 two_part$p_score <- score_of(two_part$p_ksi, two_part$p_ped, two_part$p_spd)
 res$G <- evaluate(two_part, "G. Two-part (logistic x Poisson)",
-                  "No gain; zeros are not in excess of what Poisson expects, and it doubles the number of models to explain")
+                  "Two models per outcome for sparse counts")
 
-# H. school-hours-only outcome: models fitted to weekday 7:00-15:59 crashes in school months
-sh <- school_predict(tr, te)
-res$H <- evaluate(sh, "H. School-hours-only outcome",
-                  "Retain as a check: school-window KSI is sparse. See top5_summary.csv for the five-site comparison")
-
-# H predicts school-hour counts, which are on a smaller scale than the all-hours
-# actuals, so its MAE / RMSE are not comparable; only its ranking (AUC, top 1%) is.
+# Compare ranks on the common school target. Count-scale errors are incompatible.
+fin <- compare_windows(tr, te)
+res$H <- evaluate(mutate(fin, p_score = p_all), "H. All-hours comparator",
+                  "Ranking only. Raw all-day counts have different units.")
 res$H[, c("MAE_score", "RMSE_score", "MAE_ksi", "RMSE_ksi")] <- NA
 
 out <- bind_rows(res)
-cat("\n== Models tried (test 2023-2025; high-risk = actual all-hours score >= 8) ==\n")
-print(as.data.frame(out %>% select(-why_dropped) %>% mutate(across(where(is.numeric), ~ round(.x, 3)))))
+cat("\n== Models tried (test 2023-2025; positive school-hour score) ==\n")
+print(as.data.frame(out %>% select(-notes) %>% mutate(across(where(is.numeric), ~ round(.x, 3)))))
 write.csv(out, "outputs/tables/models_tried.csv", row.names = FALSE)
 
-# how well does each version rank the SCHOOL-HOUR score? (all-hours vs school-hours model)
-fin <- fit_predict(tr, te)
-sh_tab <- tibble(
-  ranking = c("city formula (5 yrs back, school hours)", "school-hours models (H)", "all-hours models (A, final)"),
-  AUC_any_school_hour_score = c(auc1(score_of(te$s_ksish_lag5, te$s_pedsh_lag5, te$s_spdsh_lag5), te$score_sh > 0),
-                                auc1(sh$p_score, te$score_sh > 0), auc1(fin$p_score, te$score_sh > 0)),
-  AUC_high_risk_all_hours = c(auc1(score_of(te$s_ksish_lag5, te$s_pedsh_lag5, te$s_spdsh_lag5), te$high),
-                              auc1(sh$p_score, te$high), auc1(fin$p_score, te$high)))
+sh_tab <- bind_rows(lapply(names(RANKINGS), function(m) {
+  p <- fin[[RANKINGS[[m]]]]
+  tibble(ranking = m, AUC_any_school_hour_score = auc1(p, fin$event),
+         AUC_school_score_ge_5 = auc1(p, fin$score >= 5),
+         AUC_high_risk_all_hours = auc1(p, fin$all_score >= 8))
+}))
 cat("\n== Does modelling school hours directly help predict school-hour crashes? ==\n")
 print(as.data.frame(sh_tab %>% mutate(across(where(is.numeric), ~ round(.x, 3)))))
 write.csv(sh_tab, "outputs/tables/models_tried_school_hours.csv", row.names = FALSE)
@@ -111,7 +105,7 @@ write.csv(sparsity, "outputs/tables/outcome_sparsity.csv", row.names = FALSE)
 # ---- I. campus as the unit ---------------------------------------------------
 # One row per campus-year: all fronting streets pooled. Same idea, coarser unit.
 cp <- readRDS("data/processed/panel.rds") %>%
-  mutate(yr = factor(pmin(year, max(TRAIN))), score = score_of(z_ksi, z_ped, z_spd))
+  mutate(yr = factor(pmin(year, max(TRAIN))), score = score_of(z_ksi_sh, z_ped_sh, z_spd_sh))
 ctr <- cp %>% filter(year %in% TRAIN); cte <- cp %>% filter(year %in% TEST)
 crhs <- "log1p(z_OUT_lag3) + log1p(z_OUT_lag1) + log1p(z_all_lag3) + log1p(r_OUT_lag3) + log(corridor_ft) + arterial_share + speed30_share + n_signals + yr"
 for (o in OUTCOMES) cte[[paste0("p_", o)]] <- predict(glm(model_formula(o, crhs, prefix = "z_"), poisson, ctr), cte, type = "response")
@@ -123,8 +117,8 @@ roll <- fin %>% group_by(campus_id, year) %>% summarise(street_sum = sum(p_score
 campus_tab <- tibble(
   model = c("I. Campus-unit model", "Street-unit model, summed to campus"),
   AUC_top5pct_campus = c(auc1(roll$p_score, roll$high), auc1(roll$street_sum, roll$high)),
-  note = c("Dropped: equally good at ranking campuses, but cannot say WHICH street, and pools streets of very different types",
-           "(kept) also identifies the street, at the legal 1,600 ft scale"))
+  note = c("Campus aggregation pools different streets",
+           "Identifies the street. Summing can count shared crashes more than once."))
 cat("\n== Campus as the unit vs street as the unit (ranking campuses by next-year campus score) ==\n")
 print(as.data.frame(campus_tab %>% mutate(AUC_top5pct_campus = round(AUC_top5pct_campus, 3))))
 write.csv(campus_tab, "outputs/tables/models_tried_campus_unit.csv", row.names = FALSE)

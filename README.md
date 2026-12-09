@@ -2,11 +2,26 @@
 
 **MUSA 5080 Final Challenge · Fall 2026**
 
-Each year the city could use a forecast to select five school streets for a safety review. Our three Poisson models estimate reported pedestrian, speeding-related and fatal or serious-injury crashes at 1,826 campus–street pairs. We combine those expected counts into a score and keep one street per campus, skipping overlapping segments on the same street. Sites can return in later years.
+**Keep the school-hour forecast as the primary model and the all-hours forecast as a comparator.** We rank 1,826 campus–street pairs by next year's expected score during weekdays from 7 am to before 4 pm, excluding July and August. This approximates school activity. We do not observe individual bell schedules, holidays or whether a child was involved.
 
-- **Forecast** ranks school streets for 2026. The [scenario rankings](outputs/tables/forecast_scenarios.csv) and [overlap table](outputs/tables/forecast_overlap.csv) show how the shortlist changes with alternative weights and scores per 1,000 feet.
-- **Backtest** compares five annual picks with historical benchmarks for 2023–25. The forecast and five-year all-hours history both identified 14 of 15 high-risk street-years. The forecast found 46 of 54 in the broader top 1%, compared with 42 for all-hours history.
-- **Equity** shows which areas face more missed risks or false alarms at the broader top 5% cutoff.
+Three Poisson regressions estimate counts of crashes involving death or serious injury (KSI), pedestrians and speeding. We weight them 5, 3 and 1 respectively. The annual shortlist keeps one street per campus and skips overlapping segments on the same street. Sites may return in later years.
+
+## How the methods compare
+
+Each method picked five sites per year for 2023–25. We evaluated all four rankings against the same **observed school-hour outcomes**. A hit means at least one crash in a scored category that year. AUC measures discrimination across all 5,478 street-years.
+
+| Ranking | Hits in 15 selections | Observed points | Citywide AUC |
+|---|---:|---:|---:|
+| School-hour model | 10 | 61 | 0.8045 |
+| All-hours model | 9 | 45 | 0.8053 |
+| Previous five years, school hours | 12 | 78 | 0.7177 |
+| Previous five years, all hours | 8 | 43 | 0.7718 |
+
+The school-hour model forecasts the quantity we care about and its five picks captured more points than the all-hours model. Their citywide AUCs were nearly identical. **Five-year school-hour history performed best at five picks.** Keep it alongside the forecast in the decision brief. With only three test years, the evidence for choosing among rankings at five sites is limited. At 18 and 91 sites per year the school-hour forecast captured more points per selection than either history.
+
+![Observed school-hour points by annual review capacity](figures/selection_comparison.png)
+
+The two models share four of five [2026 picks](outputs/tables/forecast_windows.csv). The school-hour model includes Roman Catholic High School on Vine St in place of High School of the Future on W Girard Ave. See the [capacity and annual refit tests](outputs/tables/replay_by_capacity.csv), [weight and length checks](outputs/tables/forecast_overlap.csv) and [group errors](outputs/tables/equity_errors_by_group.csv).
 
 The five places are candidates for review. The current [city ordinance](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) names seven specific school-zone segments and permits up to five active at once. The citywide screen does not confer eligibility or estimate the effect of installing or removing a camera. Verify school travel times, road limits and recent interventions separately.
 
@@ -20,7 +35,7 @@ From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`
 Rscript scripts/run_review.R
 ```
 
-This runs steps 07–09 and 11–12 plus checks, leaving the raw-data figures from step 10 intact. Run `Rscript scripts/check_review.R` separately to verify the annual selections, scenario overlap and aggregate scores. The Quarto write-up can read the CSVs in `outputs/tables/` directly.
+This runs steps 07–12 and checks without network access. Step 10 uses the committed map geometry in `data/processed/figure_context.rds`. Run `Rscript scripts/check_review.R` separately to verify the annual selections, scenario overlap and aggregate scores. The Quarto write-up can read the CSVs in `outputs/tables/` directly.
 
 ## Repository layout
 
@@ -57,14 +72,14 @@ tidycensus::census_api_key("YOUR_KEY", install = TRUE)
 | `04_build_campus_panel.R` | Campus x year crash counts (context features) | `panel.rds` |
 | `05_build_street_panel.R` | Campus x street x year modelling table | `street_units.rds`, `panel_street.rds` |
 | `06_unit_attributes.R` | School type, income group (ACS), pilot and camera labels | `unit_attributes.rds` |
-| `07_model.R` | Fits and validates the model | `model_results.rds`, `outputs/tables/` |
+| `07_model.R` | Fits both models and validates the school-hour forecast | `model_results.rds`, `outputs/tables/` |
 | `08_rank_2026.R` | 2026 ranking, shortlist and full-precision scenario checks | `outputs/ranking_2026_*.csv` |
 | `09_models_tried.R` | Models tried and dropped | `outputs/tables/models_tried*.csv` |
 | `10_figures.R` | Figures | `figures/` |
 | `11_equity.R` | Who wins, who loses: allocation and errors by income and school type | `outputs/tables/equity_*.csv` |
-| `12_top5.R` | Annual five-site replay with alternative targets, ties and thresholds | `outputs/tables/top5_*.csv` |
+| `12_top5.R` | Replays 5, 18 and 91 annual selections, with refit, tie and threshold checks | `outputs/tables/top5_*.csv` |
 | `_selection.R` | Shared campus and road overlap rules | - |
-| `_model_spec.R` | The model formula and metrics, shared by 07-09 and 11 | - |
+| `_model_spec.R` | The model formula and metrics, shared by the analysis scripts | - |
 
 ## Data sources
 

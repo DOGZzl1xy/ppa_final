@@ -1,5 +1,5 @@
 # 08_rank_2026.R
-# The product: a ranking of school-zone streets by predicted 2026 crash score.
+# The product: a ranking of school-zone streets by predicted 2026 school-hour score.
 # The model is refitted on every available target year (2016-2025) and predicts
 # 2026 from 2023-2025 history.
 # Main ranking files:
@@ -29,14 +29,15 @@ stopifnot(all(last3 %in% panel$year))
 
 # ---- predictor rows for the forecast year: lags built from the last 3 observed years
 street_hist <- panel %>% filter(year %in% last3) %>% group_by(unit_id) %>%
-  summarise(s_all_lag3 = sum(s_all), s_ped_lag3 = sum(s_ped), s_spd_lag3 = sum(s_spd), s_ksi_lag3 = sum(s_ksi),
-            s_ped_lag1 = s_ped[year == max(last3)], s_spd_lag1 = s_spd[year == max(last3)],
-            s_ksi_lag1 = s_ksi[year == max(last3)], .groups = "drop")
+  summarise(s_all_lag3 = sum(s_all),
+            across(c(s_pedsh, s_spdsh, s_ksish, s_ped, s_spd, s_ksi),
+                   list(lag3 = ~sum(.x), lag1 = ~.x[year == max(last3)]),
+                   .names = "{.col}_{.fn}"), .groups = "drop")
 campus_hist <- campus_panel %>% filter(year %in% last3) %>% group_by(campus_id) %>%
   summarise(z_ped_lag3 = sum(z_ped), z_spd_lag3 = sum(z_spd), z_ksi_lag3 = sum(z_ksi),
             r_ped_lag3 = sum(r_ped), r_spd_lag3 = sum(r_spd), r_ksi_lag3 = sum(r_ksi), .groups = "drop")
 
-train <- panel %>% filter(year >= 2016) %>% mutate(yr = factor(year))
+train <- panel %>% filter(year >= 2016, year < FORECAST_YEAR) %>% mutate(yr = factor(year))
 new <- st_drop_geometry(units) %>%
   select(unit_id, campus_id, stname, street_ft, street_class, speed30, n_signals, bus_activity) %>%
   inner_join(street_hist, by = "unit_id") %>%
@@ -44,17 +45,18 @@ new <- st_drop_geometry(units) %>%
   mutate(yr = factor(max(train$year), levels = levels(train$yr)))   # no 2026 effect exists yet: reuse the latest year
 
 pred <- fit_predict(train, new)
+full <- fit_predict(train, new, window = "all")
 
 ranking <- pred %>%
   left_join(attrs %>% select(unit_id, campus_name, school_type, income_group, income_uncertain, med_income,
                              council, neighborhood, pilot, ase_existing, ase_approved), by = "unit_id") %>%
   arrange(desc(p_score), unit_id) %>%
   transmute(
-    rank = row_number(), unit_id, campus_id,
+    rank = row_number(), unit_id, campus_id, target_window = "school_hours",
     school = campus_name, street = stname,
     predicted_score = round(p_score, 2),
     expected_ped_crashes = round(p_ped, 2), expected_speeding_crashes = round(p_spd, 2), expected_ksi_crashes = round(p_ksi, 2),
-    ped_crashes_last3yr = s_ped_lag3, speeding_crashes_last3yr = s_spd_lag3, ksi_crashes_last3yr = s_ksi_lag3,
+    ped_crashes_last3yr = s_pedsh_lag3, speeding_crashes_last3yr = s_spdsh_lag3, ksi_crashes_last3yr = s_ksish_lag3,
     street_length_ft = round(street_ft), street_class,
     school_type, income_group, income_group_uncertain = income_uncertain, tract_median_income = med_income,
     council_district = council, neighborhood,
@@ -65,6 +67,7 @@ ranking <- pred %>%
 # the total centerline length can include parallel carriageways.
 scenarios <- list(
   main = pred$p_score,
+  all_hours = full$p_score,
   equal = pred$p_ksi + pred$p_ped + pred$p_spd,
   severity = 10 * pred$p_ksi + 3 * pred$p_ped + pred$p_spd,
   speeding = 5 * pred$p_ksi + 3 * pred$p_ped + 3 * pred$p_spd,
@@ -76,6 +79,15 @@ conflicts <- street_conflicts(units)
 raw_score <- pred$p_score[match(ranking$unit_id, pred$unit_id)]
 shortlist <- choose_sites(ranking, raw_score, conflicts) %>% mutate(shortlist_rank = row_number()) %>%
   relocate(shortlist_rank, .before = rank) %>% rename(rank_all_streets = rank)
+
+# Preserve full-precision all-hours rankings for comparison on the same geometry.
+comparison <- full %>% left_join(attrs %>% select(unit_id, campus_name), by = "unit_id") %>%
+  transmute(unit_id, campus_id, school = campus_name, street = stname,
+            all_hours_score = p_score, school_hours_score = pred$p_score,
+            school_rank = match(unit_id, shortlist$unit_id))
+all_list <- choose_sites(comparison, comparison$all_hours_score, conflicts)
+comparison$all_hours_rank <- match(comparison$unit_id, all_list$unit_id)
+write.csv(arrange(comparison, school_rank, unit_id), "outputs/tables/forecast_windows.csv", row.names = FALSE)
 
 variants <- bind_rows(lapply(names(scenarios), function(key) {
   v <- scenarios[[key]][match(ranking$unit_id, pred$unit_id)]

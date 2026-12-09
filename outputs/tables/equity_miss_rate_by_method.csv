@@ -1,10 +1,13 @@
-"group","ranking","high_risk","found","miss_rate"
-"Low income","City formula (5 yrs back, school hours)",196,51,0.739795918367347
-"Middle income","City formula (5 yrs back, school hours)",95,23,0.757894736842105
-"High income","City formula (5 yrs back, school hours)",76,24,0.684210526315789
-"Low income","5 yrs back, all hours",196,76,0.612244897959184
-"Middle income","5 yrs back, all hours",95,32,0.663157894736842
-"High income","5 yrs back, all hours",76,24,0.684210526315789
-"Low income","Forecast (this model)",196,77,0.607142857142857
-"Middle income","Forecast (this model)",95,37,0.610526315789474
-"High income","Forecast (this model)",76,23,0.697368421052632
+"group","ranking","school_events","found","miss_rate"
+"Low income","School-hour history",264,39,0.852272727272727
+"Middle income","School-hour history",191,30,0.842931937172775
+"High income","School-hour history",150,35,0.766666666666667
+"Low income","All-hours history",264,57,0.784090909090909
+"Middle income","All-hours history",191,39,0.795811518324607
+"High income","All-hours history",150,31,0.793333333333333
+"Low income","All-hours model",264,61,0.768939393939394
+"Middle income","All-hours model",191,46,0.759162303664921
+"High income","All-hours model",150,30,0.8
+"Low income","School-hour model",264,63,0.761363636363636
+"Middle income","School-hour model",191,46,0.759162303664921
+"High income","School-hour model",150,34,0.773333333333333

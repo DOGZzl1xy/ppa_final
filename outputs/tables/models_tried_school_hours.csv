@@ -1,4 +1,5 @@
-"ranking","AUC_any_school_hour_score","AUC_high_risk_all_hours"
-"city formula (5 yrs back, school hours)",0.717685068508716,0.770725053672237
-"school-hours models (H)",0.804483975625516,0.856545986990713
-"all-hours models (A, final)",0.805313644249898,0.861608530406981
+"ranking","AUC_any_school_hour_score","AUC_school_score_ge_5","AUC_high_risk_all_hours"
+"School-hour history",0.717685068508716,0.729296699847547,0.770725053672237
+"All-hours history",0.771832987638073,0.806284189758766,0.84059225786984
+"All-hours model",0.805313644249898,0.842860505784235,0.861608530406981
+"School-hour model",0.804483975625516,0.838975204017577,0.856545986990713
