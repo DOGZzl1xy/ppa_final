@@ -2,7 +2,7 @@
 # The product: a ranking of school-zone streets by predicted 2026 crash score.
 # The model is refitted on every available target year (2016-2025) and predicts
 # 2026 from 2023-2025 history.
-# Two files are written:
+# Main ranking files:
 #   outputs/ranking_2026_all_streets.csv - every street unit, ranked
 #   outputs/ranking_2026_shortlist.csv   - de-duplicated list for the 5 seats:
 #       one street per campus, and no two overlapping zones on the same street
@@ -14,6 +14,8 @@ suppressPackageStartupMessages({
   library(sf)
 })
 source("scripts/_model_spec.R")
+source("scripts/_selection.R")
+dir.create("outputs/tables", recursive = TRUE, showWarnings = FALSE)
 dir.create("outputs", showWarnings = FALSE)
 
 FORECAST_YEAR <- 2026
@@ -46,7 +48,7 @@ pred <- fit_predict(train, new)
 ranking <- pred %>%
   left_join(attrs %>% select(unit_id, campus_name, school_type, income_group, income_uncertain, med_income,
                              council, neighborhood, pilot, ase_existing, ase_approved), by = "unit_id") %>%
-  arrange(desc(p_score)) %>%
+  arrange(desc(p_score), unit_id) %>%
   transmute(
     rank = row_number(), unit_id, campus_id,
     school = campus_name, street = stname,
@@ -59,19 +61,36 @@ ranking <- pred %>%
     city_pilot_zone = pilot, corridor_cameras_existing = ase_existing, corridor_cameras_approved = ase_approved
   )
 
+# ---- Re-score all units before de-duplication. Density is a diagnostic:
+# the total centerline length can include parallel carriageways.
+scenarios <- list(
+  main = pred$p_score,
+  equal = pred$p_ksi + pred$p_ped + pred$p_spd,
+  severity = 10 * pred$p_ksi + 3 * pred$p_ped + pred$p_spd,
+  speeding = 5 * pred$p_ksi + 3 * pred$p_ped + 3 * pred$p_spd,
+  per_1000ft = 1000 * pred$p_score / pred$street_ft
+)
+stopifnot(all(pred$street_ft > 0))
 # ---- shortlist: one street per campus; no overlapping zones on the same street
-zone <- st_buffer(units, 50)
-keep <- integer(0)
-for (i in seq_len(nrow(ranking))) {
-  id <- ranking$unit_id[i]
-  if (ranking$campus_id[i] %in% ranking$campus_id[match(keep, ranking$unit_id)]) next
-  same_street <- keep[ranking$street[match(keep, ranking$unit_id)] == ranking$street[i]]
-  if (length(same_street) > 0 &&
-      any(st_intersects(zone[zone$unit_id == id, ], zone[zone$unit_id %in% same_street, ], sparse = FALSE))) next
-  keep <- c(keep, id)
-}
-shortlist <- ranking %>% filter(unit_id %in% keep) %>% mutate(shortlist_rank = row_number()) %>%
+conflicts <- street_conflicts(units)
+raw_score <- pred$p_score[match(ranking$unit_id, pred$unit_id)]
+shortlist <- choose_sites(ranking, raw_score, conflicts) %>% mutate(shortlist_rank = row_number()) %>%
   relocate(shortlist_rank, .before = rank) %>% rename(rank_all_streets = rank)
+
+variants <- bind_rows(lapply(names(scenarios), function(key) {
+  v <- scenarios[[key]][match(ranking$unit_id, pred$unit_id)]
+  choose_sites(mutate(ranking, scenario_value = v), v, conflicts, k = 20) %>%
+    transmute(scenario = key, position = row_number(), unit_id, campus_id, school, street,
+              scenario_value, street_length_ft, main_rank = match(unit_id, shortlist$unit_id))
+}))
+overlap <- bind_rows(lapply(c(5L, 10L, 20L), function(k) {
+  variants %>% filter(position <= k) %>% group_by(scenario) %>%
+    summarise(top_k = k, shared_streets = sum(unit_id %in% head(shortlist$unit_id, k)),
+              shared_campuses = sum(campus_id %in% head(shortlist$campus_id, k)), .groups = "drop")
+}))
+stopifnot(identical(variants$unit_id[1:20], head(shortlist$unit_id, 20)))
+write.csv(variants, "outputs/tables/forecast_scenarios.csv", row.names = FALSE)
+write.csv(overlap, "outputs/tables/forecast_overlap.csv", row.names = FALSE)
 
 write.csv(ranking,   "outputs/ranking_2026_all_streets.csv", row.names = FALSE)
 write.csv(shortlist, "outputs/ranking_2026_shortlist.csv",   row.names = FALSE)

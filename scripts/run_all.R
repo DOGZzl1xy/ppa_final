@@ -14,7 +14,10 @@ steps <- c(
   "08_rank_2026.R",            # the product: 2026 ranking and shortlist
   "09_models_tried.R",         # models tried and dropped
   "10_figures.R",              # figures for the write-up
-  "11_equity.R"                # who wins, who loses
+  "11_equity.R",               # who wins, who loses
+  "12_top5.R",                 # five-site replay and threshold checks
+  "13_dashboard.R",            # offline HTML from processed results
+  "check_review.R"             # verify maps and annual selections
 )
 for (s in steps) {
   message("\n==================== ", s, " ====================")

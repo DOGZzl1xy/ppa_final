@@ -4,22 +4,18 @@ Source material for the write-up and the pitch. Every number here comes from the
 
 ## 1. The decision
 
-- **Law.** Pennsylvania Act 38 of 2023 (HB 1284) lets Philadelphia run automated speed enforcement in **at most five school zones at a time**. A zone is a stretch of street up to 1,600 ft; cameras operate when the school-zone flashers are on.
-- **Who decides.** OTIS, with the Philadelphia Parking Authority, PennDOT, the School District, Streets and the Mayor's Office.
-- **How they decide today** ([city memo, March 2025](city_ASE_school_zones_memo_2025-03.pdf)). For each school, take the street segments within about 800 ft; count crashes within 50 ft of them in 2019-2023, weekdays 7 am-4 pm only; score **5 points per KSI crash, 3 per pedestrian crash, 1 per speeding-related crash**; rank. Seven zones were permitted, five run at a time, with the stated intent to rotate.
-- **What goes wrong.**
-  1. It looks backward: a street qualifies only after enough people have been hurt.
-  2. School-hour crashes are very rare, so the ranking is mostly noise. On our street units, 98% of street-years have no school-hour KSI crash [`outcome_sparsity.csv`].
-  3. The final choice also reflected "varying contexts across the city" and manual edits, so the published list cannot be reproduced. We therefore do **not** use the city's list of seven as ground truth; we compare against the city's *formula*, applied mechanically.
+The proposed annual review lets OTIS and partners compare school streets across the city. [Philadelphia Code §12-3403](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) lists seven specific school-zone segments and allows up to five active at once. A high citywide rank calls for review. Expanding eligibility requires separate authorization. The ordinance does not require annual turnover.
+
+The [March 2025 methods memo, pp. 1 and 3](city_ASE_school_zones_memo_2025-03.pdf) informs the 5/3/1 weights, 800 ft reach and 50 ft crash distance. Our five-year school-window benchmark approximates one scoring step on our own geometry. It excludes July and August and omits manual edits and the other considerations behind the final selections. The authorized list is not a ground-truth outcome.
 
 ## 2. The product
 
 A ranking of school-zone streets by **expected crash score next year**.
 
-- Output: `outputs/ranking_2026_shortlist.csv` (one street per campus, no overlapping zones) and `outputs/ranking_2026_all_streets.csv`.
+- Output: `outputs/ranking_2026_shortlist.csv` (one street per campus, no overlapping zones on the same street) and `outputs/ranking_2026_all_streets.csv`.
 - Each row: school, street, predicted score, expected pedestrian / speeding / KSI crashes, the last three years of actual crashes, and labels (city pilot zone, corridor cameras existing or approved, school type, income group, council district).
-- **What changes for the city:** when a camera is ready to rotate, the next site is read off a reproducible forecast instead of a five-year count, using the city's own weights. It is refitted each year as a new year of crash data arrives.
-- Streets that already have corridor cameras stay in the ranking with a label; the city decides whether to skip them.
+- **Annual review.** Refresh the data and flag five sites for field review. Prior sites can return. Check observed speeds, crossing demand, recent interventions and actual school hours before changing any deployment.
+- Use the [offline dashboard](../dashboard/index.html) to compare the shortlist and alternative scores. The corridor and pilot fields are context labels and never enter the fitted model.
 
 ## 3. Unit of analysis
 
@@ -31,7 +27,7 @@ A ranking of school-zone streets by **expected crash score next year**.
 | Campus | Schools on the same parcel are one campus (456 campuses) | Co-located schools share one frontage |
 | Fronting street | A street (class 2-5: arterial to local) passing within 100 ft of the parcel | 100 ft reaches the centerline of wide arterials |
 | Set-back campuses | 8 campuses with no street within 100 ft use the street in their address (within 600 ft), else the nearest street | e.g. Widener Memorial sits 365 ft back from Olney Ave |
-| Reach | Each fronting street is followed to 800 ft from the parcel | Same 800 ft the city uses; gives a median unit length of 1,655 ft, matching the 1,600 ft legal maximum |
+| Reach | Each fronting street is followed to 800 ft from the parcel | The median total centerline length is 1,655 ft. The GIS screen can exceed the [1,600 ft legal zone limit](https://www.pacodeandbulletin.gov/secure/pacode/data/067/chapter212/s212.501.html) because parcel width and parallel centerlines add length. Verify actual limits separately. |
 | Crash counting | Crashes within 50 ft of the street centerline | Same tolerance as the city memo |
 
 Result: **1,826 street units**.
@@ -52,7 +48,7 @@ Three counts per street unit per year, **all hours, all days**:
 | Speeding-related crashes | `speeding_related` | 227 | 90% |
 | KSI crashes | `fatal_or_susp_serious_inj` | 200 | 91% |
 
-Combined score = 5 x KSI + 3 x pedestrian + 1 x speeding-related, the city's weights.
+Combined score = 5 x KSI + 3 x pedestrian + 1 x speeding-related. These policy weights emphasize severe injury and pedestrians. A crash can contribute to multiple categories. Scores measure weighted reported events, not unique crashes or expected lives saved.
 
 **What the outcome measures and misses** (the brief asks for this):
 - It records crashes **reported to police**, not danger. Near-misses and unreported crashes are absent. Total reported crashes fell from 9,129 (2019) to 5,617 (2025) (`crash_trends.png`); we cannot tell how much is fewer crashes and how much is less reporting.
@@ -61,10 +57,7 @@ Combined score = 5 x KSI + 3 x pedestrian + 1 x speeding-related, the city's wei
 - Pedestrian crashes fell 35% in 2020 and have not returned.
 - A street where few children walk because it feels dangerous will show few pedestrian crashes.
 
-**Why all hours and not school hours.** Cameras only run at arrival and dismissal, and the city counts school hours only. We model all hours because:
-- School-hour outcomes are too sparse to model: 42 school-hour KSI crashes a year across 1,826 units [`outcome_sparsity.csv`].
-- The all-hours model ranks school-hour risk as well as a model fitted to school-hour crashes (AUC 0.805 vs 0.804), and both beat the city's formula (0.718) [`models_tried_school_hours.csv`].
-- The share of crashes that fall in school hours is stable across street types (pedestrian 36-39%, KSI 18-22%), so a street that is dangerous all day is dangerous at school time.
+**Time window.** Use all hours to screen for persistent street risk. Across 1,826 units, only about 42 school-window KSI events occur per year. The all-hours and school-window forecasts have similar AUC for a positive school-window score (0.805 and 0.804). At five picks the results differ, so we also show a direct school-window comparison below. Neither window isolates crashes involving children.
 
 "School hours" follows the city memo (weekdays 7:00-15:59) and additionally excludes July and August. The law ties enforcement to each school's own flasher times, which are not published; this is a limitation.
 
@@ -75,8 +68,8 @@ Crash data handling (`02_clean_crashes.R`): the city publishes rolling five-year
 Three **Poisson regressions**, one per outcome, because the outcomes are counts. Specification in `scripts/_model_spec.R`.
 
 - Zeros are common but **not in excess**: the share of zeros Poisson expects matches the data, and a two-part model (logistic then Poisson) did no better [`models_tried.csv`]. Dispersion is close to 1.
-- **Year fixed effects** absorb the citywide level shifts in section 4. Estimated multipliers relative to 2016: pedestrian 0.60 in 2020 and 0.80 in 2022; KSI 1.33 in 2019 and 1.97 in 2022. When forecasting a year with no estimated effect, the latest one is reused; this shifts all predictions by the same factor and does not change the ranking.
-- **2020-2021 are kept.** Levels did not return to pre-2020 values, so there is no "normal" period to protect; dropping them costs 29% of training rows and changes nothing [`models_tried.csv`].
+- **Year fixed effects** absorb the citywide level shifts in section 4. Estimated multipliers relative to 2016: pedestrian 0.60 in 2020 and 0.80 in 2022; KSI 1.33 in 2019 and 1.97 in 2022. When forecasting a year with no estimated effect, the latest one is reused; each outcome has its own multiplier, so combined rankings can change.
+- **Keep 2020–21.** Removing those training targets reduces the sample by 29%. High-risk AUC moves from 0.8616 to 0.8612 and the same five sites are selected in each replay year. Previous-year and three-year histories still contain pandemic observations where relevant. The 2026 forecast uses 2023–25 lags. Year effects capture common shifts, but individual schools may have changed differently.
 - Prediction window: **the next calendar year**.
 
 ## 6. Predictors
@@ -85,7 +78,7 @@ Three **Poisson regressions**, one per outcome, because the outcomes are counts.
 |---|---|---|
 | Own history: previous year and previous three years of the same crash type | Persistent risk on this street | Counts within the unit, logged |
 | All crashes on the street, previous three years | General crash exposure; the strongest predictor, especially for KSI | Count, logged |
-| Same crash type on the campus's other fronting streets | Risk around the school as a whole | Count, logged |
+| Same crash type across the campus frontage, including this street | Risk around the school as a whole | Count, logged |
 | Same crash type in the ring 800-1,600 ft from the parcel | Neighbourhood-level risk (a spatial lag) | Count, logged |
 | Street length | Longer unit, more room for crashes | Feet, logged |
 | Street class | Arterial vs collector vs local | City centerline `class` 2-5, categorical |
@@ -95,7 +88,7 @@ Three **Poisson regressions**, one per outcome, because the outcomes are counts.
 | Year | Citywide level shifts | Fixed effect |
 
 Findings worth a sentence in the pitch [`coefficients.csv`]:
-- A street's **past KSI count does not predict its future KSI count** once total crashes are known; the all-crash history and the 30 mph flag do. Counting past KSI crashes, as the city's formula does with a weight of 5, is chasing noise.
+- In this fit, the street's KSI history has little independent signal after controlling for all crashes and other features. This does not imply severe crashes are unimportant.
 - Compared with major arterials, local streets have about half the pedestrian and KSI crash rate and less than half the speeding-related rate, other things equal.
 - Coefficients describe association. Safety features are placed where risk is high, so they must not be read as effects.
 
@@ -104,7 +97,7 @@ Not used, and why: PennDOT traffic volumes (not an allowed source, and no gain);
 ## 7. Leakage
 
 - Every predictor for year *t* uses crash years before *t*.
-- Train on target years 2016-2022, test on 2023-2025. Test rows are never seen in fitting; their lags use only earlier years.
+- Train on target years 2016-2022, test on 2023-2025. The fitted models exclude test outcomes. Predictions refresh the lags each year, so 2024 can use observed 2023 crashes. Model comparisons share the same test years and are exploratory.
 - Remaining caveat: street class, speed limits, signals (current snapshot) and bus ridership (2019) are applied to all years.
 
 ## 8. Validation
@@ -132,13 +125,25 @@ AUC here asks whether the prediction separates streets with at least one such cr
 | 5 years back, all hours | 0.841 | 42 | 132 |
 | Forecast (this model) | 0.862 | 46 | 137 |
 
-Say this honestly: the large gain is over the city's formula. Over a plain five-year all-hours count the gain is small, and at 54 street-years a difference of four is not conclusive. Much of the improvement comes from dropping the school-hours filter, which is itself a recommendation the city can adopt at no cost.
+**Annual five-site replay.** [Selected sites](../outputs/tables/top5_selected.csv) · [Results and tie checks](../outputs/tables/top5_summary.csv). Each method starts with every street each year, orders its scores at full precision, keeps one street per campus and skips overlapping 50 ft buffers on the same street. Previous picks may return. The wider percentage tests above operate on the raw street list.
 
-The threshold of 8 is only a device for the test; the product is a ranking. The order of the three methods is the same for other definitions (any KSI crash, score of 5 or 11, two or more pedestrian or KSI crashes).
+| Ranking | All-day score ≥ 8 | Mean all-day score | School-window score > 0 | Mean school score |
+|---|---:|---:|---:|---:|
+| All-hours forecast | 14/15 | 25.07 | 9/15 | 3.00 |
+| Five-year all-hours history | 14/15 | 25.47 | 8/15 | 2.87 |
+| Five-year school-window history | 13/15 | 19.27 | 12/15 | 5.20 |
+| School-window model | 15/15 | 25.67 | 10/15 | 4.07 |
+| Excluding 2020–21 training outcomes | 14/15 | 25.07 | 9/15 | 3.00 |
+
+The all-hours forecast finds four additional high-risk street-years in the top 1% versus all-hours history. At five picks the two methods tie. School-window history selects more streets with school-window crashes. Only 15 selections span three years and some sites recur. This evidence cannot establish a winner or quantify camera effects.
+
+Eight points is an evaluation convention. A single pedestrian KSI crash can reach it. Thresholds of 5 and 11 give the main model the same 14 hits. Break ties by lower unit ID. Reversing precedence changes school-window history from 13 to 12 high-risk picks and from 12 to 11 positive school-window picks. Rankings use predicted points independently of these outcome thresholds.
+
+**2026 sensitivity.** [Alternative lists](../outputs/tables/forecast_scenarios.csv) · [Overlap](../outputs/tables/forecast_overlap.csv). Re-score all 1,826 units before de-duplication. Equal weights (1/1/1), severity emphasis (10/3/1) and increased speeding weight (5/3/3) retain all five main street units. Points per 1,000 ft retain four, with DeBurgos replacing High School of the Future. This diagnostic changes the question to risk density. It cannot correct exposure, parallel centerlines or enforcement boundaries.
 
 **Spatial cross-validation**, leave one council district out [`spatial_cv_by_council_district.csv`, `cv_summary.csv`]: MAE of the score 1.647, against 1.630 in-sample. By district it ranges from 1.12 (District 10) to 2.04 (District 7); errors are larger where crashes are more frequent. KSI AUC ranges from 0.74 (District 3) to 0.86.
 
-**Moran's I on test errors** [`morans_i.csv`, `error_map.png`, `moran_scatter.png`]: score error -0.008 (p = 0.71); pedestrian error 0.023 (p = 0.04); speeding and KSI not significant. Neighbours are the five nearest streets that share no crashes with the unit. With plain nearest neighbours I is about 0.12, but that is produced by overlapping units counting the same crashes, so it is not reported.
+**Moran's I on test errors** [`morans_i.csv`, `error_map.png`, `moran_scatter.png`]: score error -0.008 (p = 0.71); pedestrian error 0.023 (p = 0.04); speeding and KSI not significant. The small pedestrian residual signal warrants a spatial check of crossing exposure and missing predictors. The p-values are unadjusted across outcomes. Neighbours are the five nearest streets with non-overlapping buffers. With plain nearest neighbours I is about 0.12, but that is produced by overlapping units counting the same crashes, so it is not reported.
 
 ## 9. Models tried and dropped
 
@@ -146,13 +151,13 @@ The threshold of 8 is only a device for the test; the product is a ranking. The 
 
 | Variant | Result | Decision |
 |---|---|---|
-| No year fixed effects | Same ranking | Keep fixed effects for the level shifts |
+| No year fixed effects | Similar AUC | Keep fixed effects for the level shifts |
 | Drop 2020-2021 | Same accuracy, 29% fewer rows | Keep the years |
 | Own history only | AUC 0.812 vs 0.862 | Context and road type matter |
 | Without bus activity | Slightly worse | Keep |
 | Neighbourhood fixed effects | No gain | Drop |
 | Two-part (logistic x Poisson) | No gain | Drop; zeros are not in excess |
-| School-hours outcome | Too sparse; no better at ranking school-hour risk | Drop |
+| School-hours outcome | Similar AUC and different top-five picks | Keep as a comparison |
 | Campus as the unit | Equal at ranking campuses | Drop; cannot name the street |
 
 ## 10. Limitations and safeguards
@@ -169,8 +174,8 @@ Limitations
 
 Safeguards to recommend (policy, not model results)
 - Refit every year and publish the ranking and the code.
-- Treat the ranking as the starting point; show the labels so officials can skip streets that already have cameras.
-- Pair cameras with the 60-day warning period and direct fine revenue to permanent traffic calming at the site, so the camera can move on.
+- Record activation dates and removals. Lower counts after enforcement can feed into later lagged predictors. Investigate before withdrawing a camera solely because its predicted risk has fallen.
+- Review the legal limits and current operation of each site. Consider permanent crossing improvements alongside enforcement.
 - Report who is in the top of the ranking by neighbourhood income each year.
 
 ## 11. Who wins, who loses
@@ -192,7 +197,7 @@ Safeguards to recommend (policy, not model results)
 
 **B. Who is hurt when the model is wrong** [`equity_errors_by_group.csv`, `equity_miss_rate_by_method.csv`, `equity_errors.png`]
 
-Two kinds of error with different victims: a **miss** (a street that turns out high-risk was not ranked) leaves children unprotected; a **false alarm** (ranked, not high-risk) means drivers are fined and a scarce camera is used without a safety benefit.
+A miss may leave a high-risk street out of the review. A false alarm may direct limited resources to a street below the threshold. Neither result establishes harm, fines or the safety effect of enforcement.
 
 | Group | Miss rate | False-alarm rate | Bias (predicted - actual) | MAE |
 |---|---|---|---|---|
@@ -204,7 +209,7 @@ Two kinds of error with different victims: a **miss** (a street that turns out h
 | Private / parochial | 56% | 2.2% | +0.09 | 1.52 |
 
 - **Misses fall hardest on high-income neighbourhoods and district K-8 schools.** Their dangerous streets are fewer and less predictable, so more of them are missed.
-- **False alarms fall hardest on low-income neighbourhoods**: a low-income street that is not high-risk is about twice as likely to be ranked as a high-income one (3.3% vs 1.7%). The model also over-predicts slightly more there (+0.12 vs +0.05 points a year). This is the group that pays when the model is wrong in the "fines without benefit" direction.
+- **False alarms fall hardest on low-income neighbourhoods**: a low-income street that is not high-risk is about twice as likely to be ranked as a high-income one (3.3% vs 1.7%). The model also over-predicts slightly more there (+0.12 vs +0.05 points a year). A higher false alarm rate does not identify who pays fines.
 - Against the city formula, the forecast misses fewer high-risk streets in low-income tracts (61% vs 74%) and about the same in high-income tracts (70% vs 68%).
 - Miss rates are high everywhere because only 5% of streets can be ranked and single-year crashes are noisy. With five cameras, most dangerous streets go without one under any ranking.
 - Restricting to campuses whose income group is certain gives the same direction (low 51% missed, high 68%).
@@ -217,8 +222,7 @@ The model only sees crashes reported to police. If minor crashes go unreported m
 
 We have no citation data, so this part is descriptive.
 - Fines fall on drivers who pass the camera, not necessarily on residents. 96% of the top 5% are arterials (23% of all streets), which carry through traffic.
-- Neighbourhoods at the top of the ranking have more households without a car (36% in the top 5%, 44% in the top 1%, against 29% overall). Residents there are more often the pedestrians who benefit than the drivers who are fined.
-- Still, the cameras concentrate in low-income neighbourhoods, and so would any local fine burden. This is the reason for the safeguards in section 10: a warning period, and returning fine revenue to permanent traffic calming at the site.
+- Areas near high-ranked streets have more households without a car (36% in the top 5%, 44% in the top 1%, and 29% overall). Track local burdens and consult residents. These aggregates cannot identify individual beneficiaries or drivers.
 - The other party that pays is every school that does not get one of five cameras. The ranking makes that trade-off explicit and reproducible.
 
 ## 12. Decision log
@@ -236,7 +240,7 @@ Choices made along the way, so every team member can explain them.
 | External data | OpenDataPhilly, SEPTA, ACS. PennDOT volumes removed |
 | Metrics | MAE, RMSE, AUC, confusion matrix, sensitivity, specificity only |
 | High-risk (for testing) | Actual score of 8 or more |
-| Ranking test | Top 1% (18 streets a year), top 5% for comparison |
+| Ranking test | Five annual review sites, plus top 1% and top 5% before de-duplication |
 | Camera corridors | Kept in the model and the ranking, labelled |
 | Pilot zones | Kept, labelled |
 | Shortlist | One street per campus; no overlapping zones on the same street |

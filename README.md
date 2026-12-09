@@ -1,20 +1,36 @@
-# Which school-zone streets should get Philadelphia's five speed cameras next?
+# Which five Philadelphia school streets deserve a closer look in 2026?
 
-MUSA 5080 Final Challenge, Fall 2026. Primary dataset: **Traffic crashes** (OpenDataPhilly / OTIS).
+**MUSA 5080 Final Challenge · Fall 2026**
 
-State law lets Philadelphia run automated speed enforcement in only **five school zones at a time**. In March 2025 the city chose its first sites by counting crashes from the previous five years. This project replaces that backward count with a **forecast**: for every street that fronts a K-12 school, the expected number of pedestrian, speeding-related and killed-or-seriously-injured (KSI) crashes **next year**, combined with the city's own 5 / 3 / 1 weights into one score and ranked.
+Each year the city could use a forecast to select five school streets for a safety review. Our three Poisson models estimate reported pedestrian, speeding-related and fatal or serious-injury crashes at 1,826 campus–street pairs. We combine those expected counts into a score and keep one street per campus, skipping overlapping segments on the same street. Sites can return in later years.
 
-- **Product:** [`outputs/ranking_2026_shortlist.csv`](outputs/ranking_2026_shortlist.csv), a ranked list of school-zone streets for 2026.
-- **Unit:** one school campus x one fronting street (1,826 units, median length 1,655 ft; the legal maximum for a school zone is 1,600 ft).
-- **Model:** three Poisson regressions with temporal lags and year fixed effects.
-- **Test:** trained on 2016-2022, tested on 2023-2025. Of the 54 street-years the model ranked in the top 1%, 46 were high-risk the following year, against 35 for the city's formula.
+**Open the [offline dashboard](dashboard/index.html)** in a browser after cloning or downloading the HTML file. GitHub's code view displays the source. No network connection, tile service or API key is needed to present it.
 
-Everything a writer needs is in [`docs/methods_and_decisions.md`](docs/methods_and_decisions.md). How the repository maps onto the assignment is in [`docs/assignment_checklist.md`](docs/assignment_checklist.md).
+- **Forecast** maps the 2026 shortlist. Select a marker, search all school streets or compare alternative weights and scores per 1,000 feet.
+- **Backtest** compares five annual picks with historical benchmarks for 2023–25. The forecast and five-year all-hours history both identified 14 of 15 high-risk street-years. The forecast found 46 of 54 in the broader top 1%, compared with 42 for all-hours history.
+- **Equity** shows which areas face more missed risks or false alarms at the broader top 5% cutoff.
+
+The five places are candidates for review. The current [city ordinance](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) names seven specific school-zone segments and permits up to five active at once. The citywide screen does not confer eligibility or estimate the effect of installing or removing a camera. Verify school travel times, road limits and recent interventions separately.
+
+[2026 shortlist](outputs/ranking_2026_shortlist.csv) · [Annual selections](outputs/tables/top5_selected.csv) · [Backtest results](outputs/tables/top5_summary.csv) · [Methods](docs/methods_and_decisions.md) · [Assignment checklist](docs/assignment_checklist.md)
+
+## Rebuild from committed data
+
+From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`, `ggplot2` and `jsonlite` installed, run
+
+```bash
+Rscript scripts/run_review.R
+```
+
+This runs 07–09 and 11–13 plus checks, leaving the raw-data figures from step 10 intact. To refresh only the HTML after editing `dashboard/template.html`, `style.css` or `app.js`, run `Rscript scripts/13_dashboard.R`. Use `Rscript scripts/check_review.R` to check the generated data. The small district backdrop comes from the same [City Council layer](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Council_Districts_2024/FeatureServer/0) as step 01. Set `REFRESH_DISTRICTS=1` when running 13 after 01 to refresh it.
+
+For the later Quarto write-up, read the CSVs in `outputs/tables/` and include `dashboard/index.html` as a local resource. Link or embed that file so the report and live demo share a single set of results. The HTML presentation is an interim deliverable.
 
 ## Repository layout
 
 ```
 scripts/     the pipeline, numbered in run order (see below)
+dashboard/   editable template, styles, interactions and standalone index.html
 data/raw/        downloaded inputs (not in git; recreated by script 01)
 data/processed/  cleaned tables the analysis reads (in git, so the report renders without re-downloading)
 outputs/         the 2026 ranking and every results table as CSV
@@ -22,7 +38,7 @@ figures/         PNG figures for the write-up
 docs/            assignment brief, the city's memo, methods and decisions, checklist
 ```
 
-## How to run
+## Full rebuild with source downloads
 
 Requirements: R 4.4 or newer with `sf`, `dplyr`, `tidyr`, `readr`, `jsonlite`, `tidycensus`, `pROC`, `spdep`, `ggplot2`.
 
@@ -47,10 +63,13 @@ tidycensus::census_api_key("YOUR_KEY", install = TRUE)
 | `05_build_street_panel.R` | Campus x street x year modelling table | `street_units.rds`, `panel_street.rds` |
 | `06_unit_attributes.R` | School type, income group (ACS), pilot and camera labels | `unit_attributes.rds` |
 | `07_model.R` | Fits and validates the model | `model_results.rds`, `outputs/tables/` |
-| `08_rank_2026.R` | The 2026 ranking and shortlist | `outputs/ranking_2026_*.csv` |
+| `08_rank_2026.R` | 2026 ranking, shortlist and full-precision scenario checks | `outputs/ranking_2026_*.csv` |
 | `09_models_tried.R` | Models tried and dropped | `outputs/tables/models_tried*.csv` |
 | `10_figures.R` | Figures | `figures/` |
 | `11_equity.R` | Who wins, who loses: allocation and errors by income and school type | `outputs/tables/equity_*.csv` |
+| `12_top5.R` | Annual five-site replay with alternative targets, ties and thresholds | `outputs/tables/top5_*.csv` |
+| `13_dashboard.R` | Embed map geometry and tables in standalone HTML | `dashboard/index.html` |
+| `_selection.R` | Shared campus and road overlap rules | - |
 | `_model_spec.R` | The model formula and metrics, shared by 07-09 and 11 | - |
 
 ## Data sources
@@ -69,5 +88,4 @@ Exact service URLs are in `scripts/01_download_data.R`.
 
 ## Status
 
-Done: data pipeline, model, validation, 2026 ranking, models tried and dropped, equity analysis, figures and results tables.
-Not done yet: Quarto write-up and GitHub Pages site, executive summary, team contribution statement, pitch slides. See the checklist.
+The analysis and offline demonstration are ready for team review. The Quarto report, GitHub Pages publication, portfolio links, contributor statement and final pitch remain with the team.

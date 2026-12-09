@@ -1,0 +1,16 @@
+"scenario","top_k","shared_streets","shared_campuses"
+"equal",5,5,5
+"main",5,5,5
+"per_1000ft",5,4,4
+"severity",5,5,5
+"speeding",5,5,5
+"equal",10,10,10
+"main",10,10,10
+"per_1000ft",10,6,6
+"severity",10,10,10
+"speeding",10,10,10
+"equal",20,19,19
+"main",20,20,20
+"per_1000ft",20,15,15
+"severity",20,18,18
+"speeding",20,19,19

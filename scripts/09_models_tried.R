@@ -47,10 +47,10 @@ res <- list()
 res$A <- evaluate(fit_predict(tr, te), "A. Final model", "(kept)")
 
 res$B <- evaluate(fit_predict(tr, te, rhs = sub(" \\+ yr$", "", RHS)), "B. No year fixed effects",
-                  "Same ranking; year effects kept because citywide levels shifted (KSI reporting 2019, pedestrian crashes 2020)")
+                  "Similar AUC. Keep year effects to account for citywide shifts.")
 
 res$C <- evaluate(fit_predict(tr %>% filter(!year %in% 2020:2021), te), "C. Drop 2020-2021 from training",
-                  "No gain, loses 29% of training rows; levels did not return to pre-2020, so there is no 'normal' period to keep")
+                  "Drops 29% of training rows with little change. Lags still include 2020-2021.")
 
 res$D <- evaluate(fit_predict(tr, te, rhs = "log1p(s_OUT_lag3) + log1p(s_OUT_lag1) + yr"), "D. Own crash history only",
                   "Clearly worse: nearby crashes and street type carry information beyond the street's own past")
@@ -76,15 +76,9 @@ res$G <- evaluate(two_part, "G. Two-part (logistic x Poisson)",
                   "No gain; zeros are not in excess of what Poisson expects, and it doubles the number of models to explain")
 
 # H. school-hours-only outcome: models fitted to weekday 7:00-15:59 crashes in school months
-sh <- te
-for (o in OUTCOMES) {
-  f <- as.formula(gsub(paste0("s_", o, "_lag"), paste0("s_", o, "sh_lag"),
-                       sub(paste0("^s_", o), paste0("s_", o, "sh"), deparse1(model_formula(o)))))
-  sh[[paste0("p_", o)]] <- predict(glm(f, poisson, tr), te, type = "response")
-}
-sh$p_score <- score_of(sh$p_ksi, sh$p_ped, sh$p_spd)
+sh <- school_predict(tr, te)
 res$H <- evaluate(sh, "H. School-hours-only outcome",
-                  "Outcome too sparse (98% of street-years have no school-hour KSI crash); the all-hours model ranks school-hour risk just as well")
+                  "Retain as a check: school-window KSI is sparse. See top5_summary.csv for the five-site comparison")
 
 # H predicts school-hour counts, which are on a smaller scale than the all-hours
 # actuals, so its MAE / RMSE are not comparable; only its ranking (AUC, top 1%) is.

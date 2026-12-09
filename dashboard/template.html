@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Philadelphia | School street risk</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path d="M1 10L16 2l15 8v3H1zM4 16h5v10H4zm10 0h4v10h-4zm9 0h5v10h-5zM1 28h30v3H1z" fill="currentColor"/></svg> Philadelphia <span>School street risk</span></div>
+<nav aria-label="Views"><button data-view="forecast" aria-pressed="true">Forecast</button><button data-view="test">Backtest</button><button data-view="equity">Equity</button></nav>
+</div></header>
+<main class="wrap">
+<section id="forecast">
+<div class="intro"><div><div class="kicker">2026 forecast &nbsp; / &nbsp; Citywide screening</div>
+<h1>Five streets for safety review</h1>
+<p id="intro"></p></div>
+<label class="field">Ranking method<select id="scenario">
+<option value="main">Base weights · 5 / 3 / 1</option><option value="equal">Equal weights · 1 / 1 / 1</option>
+<option value="severity">Prioritize severe crashes · 10 / 3 / 1</option><option value="speeding">Prioritize speeding · 5 / 3 / 3</option>
+<option value="per_1000ft">Base score per 1,000 ft</option></select></label></div>
+<div class="layout">
+<div id="map">
+<svg id="canvas" viewBox="-25 -25 1050 1050" role="img" aria-label="Philadelphia council districts and school street segments. Select a ranked street from the list for details.">
+<g id="districts"></g><g id="roads"></g><g id="focus"></g><g id="pins"></g></svg>
+<div class="legend"><strong>Predicted score</strong><div id="key"></div></div>
+<div class="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset map" title="Reset map">⟲</button></div>
+<div id="tip" hidden></div>
+<div class="mapfoot">Philadelphia &nbsp; / &nbsp; Council districts, 2024</div>
+</div>
+<div class="sidebar">
+<div class="tabs"><button id="five" aria-pressed="true">Top five</button><button id="browse">Find a street</button><span id="unit"></span></div>
+<div id="search" hidden><input type="search" id="query" aria-label="Search schools, streets and neighborhoods" placeholder="School, street or neighborhood"><small id="count"></small></div>
+<div id="list" aria-label="Ranked school streets"></div>
+<div id="detail" aria-live="polite"></div>
+</div>
+</div>
+<details><summary>How to read the map and scores</summary>
+<p>Weights follow the order killed or seriously injured (KSI), pedestrian, then speeding-related crashes. The model estimates next year's police-reported counts at all hours using 2023–25 history. A crash can count in multiple categories. Scores are weighted points, not crash probabilities. The length check divides the base score by thousands of centerline feet.</p>
+<p>Top five keeps one street per campus and skips overlapping segments of the same street. Search shows all street units by their original citywide rank and base score. Selecting a search result highlights it on the map. Labels for authorized school zones use school and street names. Corridor flags use a 2025 spatial overlay. Neither verifies equipment at a specific entrance.</p>
+<p>These are screening candidates. Officials must check actual school travel times, approved boundaries, existing interventions and eligibility before acting. The model cannot estimate crashes prevented by a camera.</p></details>
+</section>
+<section id="test" hidden>
+<div class="intro"><div><div class="kicker">Out-of-time test &nbsp; / &nbsp; 2023–25</div><h1>How well did five picks perform?</h1>
+<p>Models trained on 2016–22. Each year uses updated crash history and a fresh shortlist.</p></div>
+<label class="field">Test period<select id="period"><option value="2023-2025">All three years</option><option>2023</option><option>2024</option><option>2025</option></select></label></div>
+<div class="sheet"><h2 id="takeaway"></h2><div class="scroll"><table><thead><tr><th>Ranking method</th><th>High-risk picks</th><th>Mean score</th><th>School-window hits</th><th>Mean school score</th></tr></thead><tbody id="results"></tbody></table></div>
+<p>High risk means at least 8 actual all-day points. A school-window hit means a positive score on weekdays from 7 am to 4 pm, excluding July and August. The two columns measure different outcomes. Actual school schedules were unavailable.</p>
+<p id="ties"></p></div>
+<div class="sheet"><h2>What changes with a longer list?</h2><p id="wider"></p><p>Only 15 selections span the three test years, with repeat sites possible. Use these results alongside citywide validation. The school-window model merits review even though its target is sparse.</p></div>
+</section>
+<section id="equity" hidden>
+<div class="intro"><div><div class="kicker">Error analysis &nbsp; / &nbsp; 2023–25</div><h1>Which neighborhoods bear the errors?</h1>
+<p>Citywide top 5% each year, before de-duplication. This wider cutoff gives enough observations for group comparisons.</p></div></div>
+<div class="sheet"><h2>Missed risk and false alarms by tract income</h2>
+<div class="scroll"><table><thead><tr><th>Tract group</th><th>Missed high-risk streets</th><th>Miss rate</th><th>False alarm rate</th><th>Mean absolute error</th></tr></thead><tbody id="groups"></tbody></table></div>
+<p>A miss leaves a high-risk location off the list. A false alarm flags a location below the threshold. The denominators are all high-risk and all lower-risk street-years respectively.</p></div>
+<div class="sheet"><h2>What the city should check</h2><p>Lower-income areas have a higher false alarm rate and a lower miss rate than higher-income areas in this test. Review the road context and recent interventions before changing enforcement. Publish group errors each year.</p><p>ACS tract income describes the area, not the drivers who may pay fines. Underreporting, survey uncertainty and differences in pedestrian exposure can affect this comparison.</p></div>
+</section>
+</main>
+<footer class="wrap"><span>MUSA 5080 &nbsp; · &nbsp; Philadelphia school safety</span><span>Sources &nbsp; OTIS / PennDOT · OpenDataPhilly · SEPTA · ACS</span></footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>@@APP@@</script>
+</body></html>
