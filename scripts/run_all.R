@@ -16,8 +16,7 @@ steps <- c(
   "10_figures.R",              # figures for the write-up
   "11_equity.R",               # who wins, who loses
   "12_top5.R",                 # five-site replay and threshold checks
-  "13_dashboard.R",            # offline HTML from processed results
-  "check_review.R"             # verify maps and annual selections
+  "check_review.R"             # verify annual selections and scenario comparisons
 )
 for (s in steps) {
   message("\n==================== ", s, " ====================")

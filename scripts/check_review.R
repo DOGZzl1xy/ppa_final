@@ -1,4 +1,4 @@
-# Check internal consistency of the dashboard inputs after either build.
+# Check the rankings and backtest tables after either build.
 suppressPackageStartupMessages({library(sf); library(dplyr)})
 source("scripts/_selection.R")
 get_table <- function(name) read.csv(file.path("outputs", "tables", paste0(name, ".csv")))
@@ -26,11 +26,11 @@ for (i in seq_len(nrow(s))) {
             sum(a$school_score>0)==s$school_nonzero[i],
             abs(mean(a$actual_score)-s$mean_score[i]) < 1e-8)
 }
-html <- paste(readLines("dashboard/index.html",encoding="UTF-8"),collapse="\n")
-stopifnot(!grepl("@@(STYLE|APP|DATA)@@",html))
-payload <- strsplit(strsplit(html, 'id="data">',fixed=TRUE)[[1]][2],"</script>",fixed=TRUE)[[1]][1]
-d <- jsonlite::fromJSON(payload)
-stopifnot(identical(d$roads$unit_id,all_units$unit_id),identical(d$test$hits,s$hits),
-          length(d$districts)==10, all(nzchar(d$roads$path)), all(is.finite(d$roads$x)),
-          all(is.finite(d$roads$y)), all(d$roads$predicted_score==all_units$predicted_score))
-message("Verified annual picks, same-street conflicts, scenario lists, aggregate scores and embedded map data.")
+for (i in seq_len(nrow(o))) {
+  k <- o$top_k[i]
+  a <- v[v$scenario == o$scenario[i] & v$position <= k, ]
+  stopifnot(nrow(a) == k,
+            sum(a$unit_id %in% head(short$unit_id, k)) == o$shared_streets[i],
+            sum(a$campus_id %in% head(short$campus_id, k)) == o$shared_campuses[i])
+}
+message("Verified annual picks, same-street conflicts, scenario overlap and aggregate scores.")

@@ -4,9 +4,7 @@
 
 Each year the city could use a forecast to select five school streets for a safety review. Our three Poisson models estimate reported pedestrian, speeding-related and fatal or serious-injury crashes at 1,826 campus–street pairs. We combine those expected counts into a score and keep one street per campus, skipping overlapping segments on the same street. Sites can return in later years.
 
-**Open the [offline dashboard](dashboard/index.html)** in a browser after cloning or downloading the HTML file. GitHub's code view displays the source. No network connection, tile service or API key is needed to present it.
-
-- **Forecast** maps the 2026 shortlist. Select a marker, search all school streets or compare alternative weights and scores per 1,000 feet.
+- **Forecast** ranks school streets for 2026. The [scenario rankings](outputs/tables/forecast_scenarios.csv) and [overlap table](outputs/tables/forecast_overlap.csv) show how the shortlist changes with alternative weights and scores per 1,000 feet.
 - **Backtest** compares five annual picks with historical benchmarks for 2023–25. The forecast and five-year all-hours history both identified 14 of 15 high-risk street-years. The forecast found 46 of 54 in the broader top 1%, compared with 42 for all-hours history.
 - **Equity** shows which areas face more missed risks or false alarms at the broader top 5% cutoff.
 
@@ -16,21 +14,18 @@ The five places are candidates for review. The current [city ordinance](https://
 
 ## Rebuild from committed data
 
-From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`, `ggplot2` and `jsonlite` installed, run
+From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep` and `ggplot2` installed, run
 
 ```bash
 Rscript scripts/run_review.R
 ```
 
-This runs 07–09 and 11–13 plus checks, leaving the raw-data figures from step 10 intact. To refresh only the HTML after editing `dashboard/template.html`, `style.css` or `app.js`, run `Rscript scripts/13_dashboard.R`. Use `Rscript scripts/check_review.R` to check the generated data. The small district backdrop comes from the same [City Council layer](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Council_Districts_2024/FeatureServer/0) as step 01. Set `REFRESH_DISTRICTS=1` when running 13 after 01 to refresh it.
-
-For the later Quarto write-up, read the CSVs in `outputs/tables/` and include `dashboard/index.html` as a local resource. Link or embed that file so the report and live demo share a single set of results. The HTML presentation is an interim deliverable.
+This runs steps 07–09 and 11–12 plus checks, leaving the raw-data figures from step 10 intact. Run `Rscript scripts/check_review.R` separately to verify the annual selections, scenario overlap and aggregate scores. The Quarto write-up can read the CSVs in `outputs/tables/` directly.
 
 ## Repository layout
 
 ```
 scripts/     the pipeline, numbered in run order (see below)
-dashboard/   editable template, styles, interactions and standalone index.html
 data/raw/        downloaded inputs (not in git; recreated by script 01)
 data/processed/  cleaned tables the analysis reads (in git, so the report renders without re-downloading)
 outputs/         the 2026 ranking and every results table as CSV
@@ -68,7 +63,6 @@ tidycensus::census_api_key("YOUR_KEY", install = TRUE)
 | `10_figures.R` | Figures | `figures/` |
 | `11_equity.R` | Who wins, who loses: allocation and errors by income and school type | `outputs/tables/equity_*.csv` |
 | `12_top5.R` | Annual five-site replay with alternative targets, ties and thresholds | `outputs/tables/top5_*.csv` |
-| `13_dashboard.R` | Embed map geometry and tables in standalone HTML | `dashboard/index.html` |
 | `_selection.R` | Shared campus and road overlap rules | - |
 | `_model_spec.R` | The model formula and metrics, shared by 07-09 and 11 | - |
 
@@ -88,4 +82,4 @@ Exact service URLs are in `scripts/01_download_data.R`.
 
 ## Status
 
-The analysis and offline demonstration are ready for team review. The Quarto report, GitHub Pages publication, portfolio links, contributor statement and final pitch remain with the team.
+The analysis is ready for team review. The Quarto report, GitHub Pages publication, portfolio links, contributor statement and final pitch remain with the team.

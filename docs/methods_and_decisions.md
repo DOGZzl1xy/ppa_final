@@ -15,7 +15,7 @@ A ranking of school-zone streets by **expected crash score next year**.
 - Output: `outputs/ranking_2026_shortlist.csv` (one street per campus, no overlapping zones on the same street) and `outputs/ranking_2026_all_streets.csv`.
 - Each row: school, street, predicted score, expected pedestrian / speeding / KSI crashes, the last three years of actual crashes, and labels (city pilot zone, corridor cameras existing or approved, school type, income group, council district).
 - **Annual review.** Refresh the data and flag five sites for field review. Prior sites can return. Check observed speeds, crossing demand, recent interventions and actual school hours before changing any deployment.
-- Use the [offline dashboard](../dashboard/index.html) to compare the shortlist and alternative scores. The corridor and pilot fields are context labels and never enter the fitted model.
+- Compare the [alternative rankings](../outputs/tables/forecast_scenarios.csv) with the [base shortlist](../outputs/ranking_2026_shortlist.csv). The corridor and pilot fields are context labels and never enter the fitted model.
 
 ## 3. Unit of analysis
 

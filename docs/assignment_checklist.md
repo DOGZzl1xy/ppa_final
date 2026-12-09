@@ -21,9 +21,8 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 | Moran's I on errors | Done | `morans_i.csv`, `figures/moran_scatter.png` |
 | Errors broken out by neighbourhood or group | Done | `11_equity.R`, `equity_errors_by_group.csv`; by council district in `spatial_cv_by_council_district.csv` |
 
-## Presentation prototype and supporting evidence
+## Supporting evidence
 
-- Open `dashboard/index.html` locally. Forecast, Backtest and Equity work offline.
 - Compare five selections per year in `outputs/tables/top5_summary.csv` and `top5_selected.csv`. Results use the same campus and same-street rules as the 2026 list.
 - For weights and road length, use `forecast_overlap.csv` and `forecast_scenarios.csv`. See methods section 8.
 - The team still needs to publish the Quarto report and link it from every member’s portfolio.
@@ -54,5 +53,5 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 | Decision makers, today’s process and where a forecast helps | Methods section 1 |
 | The product: what, at what unit, when | Methods section 2; `outputs/ranking_2026_shortlist.csv` |
 | What changes next month | Methods section 2 |
-| The evidence | Dashboard Backtest tab and Methods section 8, including the tie with all-hours history at five picks |
+| The evidence | `outputs/tables/top5_summary.csv` and Methods section 8, including the tie with all-hours history at five picks |
 | Who wins, who loses | Methods section 11; `figures/equity_allocation.png`, `equity_errors.png` |
