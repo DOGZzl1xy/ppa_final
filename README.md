@@ -1,69 +1,36 @@
-# Which five Philadelphia school streets deserve a closer look in 2026?
+# Next year's school streets
 
-**MUSA 5080 Final Challenge · Fall 2026**
+**MUSA 5080 Final Challenge, Fall 2026.** Primary dataset: traffic crashes (OpenDataPhilly / OTIS).
 
-We forecast **three school-hour crash counts** for each of Philadelphia's 1,826 campus–street pairs. The models cover pedestrian, speeding-related and fatal or serious-injury (KSI) crashes. We use weekdays from 7 am to before 4 pm, excluding July and August. This approximates school activity. Individual bell schedules, closures and student involvement are unknown.
+Philadelphia can run speed cameras in five school zones at a time. The city picks them by counting the last five years of school-hour crashes. We forecast next year's school-hour pedestrian, speeding-related and KSI crashes on each of 1,826 streets that front a K-12 school, weight them 5/3/1 as the city does, and turn the result into two lists for 2026:
 
-## How well do the models predict?
+- a **review list** ordered by the forecast ([`outputs/ranking_2026_shortlist.csv`](outputs/ranking_2026_shortlist.csv)), for the top 18 streets a year;
+- **camera candidates** that rank high on both the forecast and the five-year count ([`outputs/camera_candidates_2026.csv`](outputs/camera_candidates_2026.csv)).
 
-We fitted separate Poisson regressions on 2016–22 and tested each on 5,478 street-years in 2023–25. MAE and RMSE measure count errors in crashes per street-year. AUC measures how well each forecast distinguishes streets with at least one crash of that type from those with none.
+The write-up is [`index.qmd`](index.qmd), rendered to [`docs/`](docs/index.html) for GitHub Pages.
 
-| Outcome | MAE | RMSE | AUC | Sensitivity at 5% | Specificity at 5% |
-|---|---:|---:|---:|---:|---:|
-| Pedestrian | 0.154 | 0.308 | 0.801 | 22.9% | 96.7% |
-| Speeding-related | 0.047 | 0.157 | 0.803 | 31.2% | 95.7% |
-| Fatal or serious injury | 0.042 | 0.150 | 0.799 | 27.4% | 95.5% |
+## Main results
 
-Each diagnostic screen flags the highest 5% of predictions for one outcome each year. Most street-years with a crash fall outside that narrow screen. For example, it identified 110 of 481 street-years with a pedestrian crash. Rare outcomes can have small absolute errors even when many events go undetected.
+Three Poisson regressions, trained on 2016-2022 and tested on 2023-2025, reach an AUC of about 0.80 for each school-hour crash type, against 0.72 for the city's formula. To test the decision itself we replayed it: each year every method picks sites under the same rules, and we add up the school-hour points (5 per KSI, 3 per pedestrian, 1 per speeding-related crash) that followed.
 
-![ROC curves for three school-hour crash outcomes](figures/roc_by_outcome.png)
+| School-hour points, 2020-2025 | 5 sites a year | 18 sites | 91 sites |
+|---|---:|---:|---:|
+| Five-year count (city formula) | 143 | 325 | 937 |
+| School-hour forecast | 128 | 358 | 1,122 |
+| Both high (camera rule) | 130 | 377 | 1,084 |
 
-[Count errors](outputs/tables/accuracy_by_outcome.csv) · [Confusion matrices](outputs/tables/confusion_by_outcome.csv) · [Annual tests](outputs/tables/annual_validation.csv) · [Spatial validation](outputs/tables/cv_summary.csv) · [Residual Moran's I](outputs/tables/morans_i.csv) · [Group errors](outputs/tables/equity_errors_by_group.csv)
+2020-2022 refit each year on earlier years; 2023-2025 is the hold-out. See [`site_replay_summary.csv`](outputs/tables/site_replay_summary.csv). At five sites no method is reliably better; from about ten sites on the forecast is ahead.
 
-## How the forecast informs review
+## Rebuild
 
-After validation, we refit through 2025 and turn the three predicted counts into a [2026 priority list](outputs/ranking_2026_shortlist.csv). The 5/3/1 weights enter only at this step. The shortlist keeps one street per campus and skips overlapping segments on the same street. Sites can return in later years.
-
-The five places are candidates for review. The current [city ordinance](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) names seven specific school-zone segments and permits up to five active at once. The citywide screen does not confer eligibility or estimate the effect of installing or removing a camera. Verify school travel times, road limits and recent interventions separately.
-
-[2026 shortlist](outputs/ranking_2026_shortlist.csv) · [All street forecasts](outputs/ranking_2026_all_streets.csv) · [Methods](docs/methods_and_decisions.md) · [Assignment checklist](docs/assignment_checklist.md)
-
-## Rebuild from committed data
-
-From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`, `scales` and `ggplot2` installed, run
+From the repository root with R 4.4 or newer and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`, `scales`, `ggplot2` (plus `knitr` and `rmarkdown` for the report):
 
 ```bash
-Rscript scripts/run_review.R
+Rscript scripts/run_review.R   # steps 07-13 and all checks from committed data, no network
+quarto render                  # the report, into docs/
 ```
 
-This runs steps 07–12 and checks without network access. Step 10 uses the committed map geometry in `data/processed/figure_context.rds`. Run `Rscript scripts/check_review.R` separately to verify count errors, event flags, group totals, spatial folds and shortlist consistency. The Quarto write-up can read the CSVs in `outputs/tables/` directly.
-
-## Repository layout
-
-```
-scripts/     the pipeline, numbered in run order (see below)
-data/raw/        downloaded inputs (not in git; recreated by script 01)
-data/processed/  cleaned tables the analysis reads (in git, so the report renders without re-downloading)
-outputs/         the 2026 ranking and every results table as CSV
-figures/         PNG figures for the write-up
-docs/            assignment brief, the city's memo, methods and decisions, checklist
-```
-
-## Full rebuild with source downloads
-
-Requirements: R 4.4 or newer with `sf`, `dplyr`, `tidyr`, `readr`, `jsonlite`, `tidycensus`, `pROC`, `spdep`, `scales`, `ggplot2`.
-
-```bash
-Rscript scripts/run_all.R
-```
-
-The full run takes about two minutes once the data are downloaded (the first download takes a few more). Each script can also be run on its own from the repository root.
-
-Step 06 calls the Census API. Put a key in your `.Renviron` once:
-
-```r
-tidycensus::census_api_key("YOUR_KEY", install = TRUE)
-```
+`Rscript scripts/run_all.R` rebuilds everything from source downloads; step 06 needs a Census API key in `.Renviron` (`tidycensus::census_api_key("YOUR_KEY", install = TRUE)`). `scripts/check_review.R` recomputes the metrics, flags, group totals, the 2026 lists and the site replay from the saved predictions and stops if anything disagrees.
 
 | Script | What it does | Main output |
 |---|---|---|
@@ -74,13 +41,26 @@ tidycensus::census_api_key("YOUR_KEY", install = TRUE)
 | `05_build_street_panel.R` | Campus x street x year modelling table | `street_units.rds`, `panel_street.rds` |
 | `06_unit_attributes.R` | School type, income group (ACS), pilot and camera labels | `unit_attributes.rds` |
 | `07_model.R` | Fits and validates three school-hour count models | `model_results.rds`, `outputs/tables/` |
-| `08_rank_2026.R` | 2026 ranking, shortlist and full-precision scenario checks | `outputs/ranking_2026_*.csv` |
+| `08_rank_2026.R` | 2026 review list, camera candidates and weight scenarios | `outputs/ranking_2026_*.csv`, `outputs/camera_candidates_2026.csv` |
 | `09_models_tried.R` | Models tried and dropped | `outputs/tables/models_tried*.csv` |
-| `10_figures.R` | Figures | `figures/` |
-| `11_equity.R` | Who wins, who loses: allocation and errors by income and school type | `outputs/tables/equity_*.csv` |
-| `12_annual_validation.R` | Annual errors with fixed coefficients and annual refitting | `outputs/tables/annual_validation.csv` |
-| `_selection.R` | Shared campus and road overlap rules | - |
-| `_model_spec.R` | The model formula and metrics, shared by the analysis scripts | - |
+| `10_figures.R` | Figures, including calibration | `figures/` |
+| `11_equity.R` | Who wins and who loses, by crash type and on one combined list | `outputs/tables/equity_*.csv` |
+| `12_annual_validation.R` | Errors by year, fixed and refit | `outputs/tables/annual_validation.csv` |
+| `13_site_replay.R` | Replays 5, 18 and 91 picks a year against later crashes | `outputs/tables/site_replay*.csv` |
+| `_model_spec.R`, `_selection.R` | Shared model formula, metrics, weights and site rules | - |
+
+## Repository layout
+
+```
+scripts/         the pipeline, numbered in run order
+data/raw/        downloaded inputs (not in git; recreated by script 01)
+data/processed/  cleaned tables the analysis reads (in git, so the report renders without downloading)
+outputs/         the 2026 lists and every results table as CSV
+figures/         PNG figures used in the report
+index.qmd        the write-up; _quarto.yml renders it into docs/
+docs/            the rendered site for GitHub Pages
+reference/       assignment brief, the city's memo, methods notes, checklist
+```
 
 ## Data sources
 
@@ -91,11 +71,11 @@ tidycensus::census_api_key("YOUR_KEY", install = TRUE)
 | Street centerlines, speed-limit ranges, signalized intersections | OpenDataPhilly (Streets) | Street units and road predictors |
 | SEPTA bus stop ridership, Fall 2019 | SEPTA open data | Predictor: activity on foot |
 | ACS 2019-2023 5-year, tract | Census Bureau via `tidycensus` | Income groups for the equity analysis only |
-| Speed-camera corridors and the 7 pilot school zones | City of Philadelphia ArcGIS (October 2025) | Labels in the ranking |
+| Speed-camera corridors and the 7 pilot school zones | City of Philadelphia ArcGIS (October 2025) | Labels in the lists |
 | Council districts, neighbourhoods | OpenDataPhilly | Spatial cross-validation, breakdowns |
 
 Exact service URLs are in `scripts/01_download_data.R`.
 
-## Status
+## Still to do
 
-The analysis is ready for team review. The Quarto report, GitHub Pages publication, portfolio links, contributor statement and final pitch remain with the team.
+The team contribution table in `index.qmd`, GitHub Pages (Settings > Pages > deploy from `/docs`), links from each member's portfolio, and the pitch.

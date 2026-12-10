@@ -10,7 +10,7 @@
 #   hindsight  the year's own crashes: the best any list could have done
 # Two periods:
 #   rolling  2020-2022, refit each year on 2016 through the year before. These
-#            years sit inside the training window and played no part in model choice.
+#            years were never used to compare model variants.
 #   holdout  2023-2025, coefficients fixed at 2016-2022, as in 07_model.R.
 # Output: outputs/tables/site_replay*.csv, figures/site_replay.png, figures/five_sites_by_year.png
 

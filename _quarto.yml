@@ -1,0 +1,30 @@
+project:
+  type: website
+  output-dir: docs
+  render:
+    - index.qmd
+
+website:
+  title: "School streets forecast"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Report
+    right:
+      - icon: github
+        href: https://github.com/DOGZzl1xy/ppa_final
+
+format:
+  html:
+    theme: flatly
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: true
+    code-tools: true
+    fig-align: center
+
+execute:
+  echo: false
+  warning: false
+  message: false

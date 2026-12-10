@@ -1,5 +1,7 @@
 # Methods and decisions
 
+These are working notes. The current write-up is `index.qmd` at the repository root; where the two differ, the write-up is newer. Section 13 lists what changed on the dev2 branch.
+
 The supporting CSV files are in `outputs/tables/` unless otherwise indicated.
 
 ## 1. The decision
@@ -139,3 +141,13 @@ The 2026 shortlist is described separately in `equity_shortlist_2026_composition
 ## 12. Decision log
 
 Use three school-hour Poisson forecasts. Evaluate their count errors, event discrimination, spatial performance and group differences separately. Apply prioritisation weights only to future forecasts. Refit annually and monitor changes in reporting and interventions.
+
+## 13. Changes on dev2
+
+- **Decision replay.** `13_site_replay.R` picks 5, 18 and 91 sites a year with the shortlist rules and counts the school-hour points that followed, for the forecast, the five-year count, the all-hours model and a combined rule. It covers 2020-2022 (refit each year on earlier years, never used to compare variants) and the 2023-2025 hold-out. Over six years: five sites, history 143, combined 130, forecast 128; 18 sites, combined 377, forecast 358, history 325; 91 sites, forecast 1,122, combined 1,084, history 937. The earlier five-site table covered 2023-2025 only and overstated the five-year count's lead.
+- **Camera candidates.** `08_rank_2026.R` adds `outputs/camera_candidates_2026.csv`: streets ordered by the lower of their forecast and five-year-history percentiles, with and without corridors that already have cameras. The review list stays on the forecast.
+- **One list for equity.** `11_equity.R` also judges the top 5% of the combined forecast, the five-year count and the combined rule, and recomputes who enters and leaves the list and who pays on school hours. The per-type tables are unchanged.
+- **Models tried.** Added school type (same AUC; K-8 detection from 11.1% to 13.7%) and five-year history (no gain).
+- **Calibration.** `10_figures.R` restores the decile calibration figure for the combined score.
+- **Layout.** Reference documents moved from `docs/` to `reference/`; `docs/` now holds the rendered report.
+
