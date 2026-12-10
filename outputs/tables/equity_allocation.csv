@@ -1,127 +1,109 @@
-"dimension","group","ranking","set","street_years","share"
-"income_group","Low income","All streets","all",2331,0.42552026286966
-"income_group","Middle income","All streets","all",1632,0.297918948521358
-"income_group","High income","All streets","all",1515,0.276560788608981
-"income_group","Low income","City formula (5 yrs back, school hours)","top 1%",26,0.481481481481481
-"income_group","Middle income","City formula (5 yrs back, school hours)","top 1%",14,0.259259259259259
-"income_group","High income","City formula (5 yrs back, school hours)","top 1%",14,0.259259259259259
-"income_group","Low income","City formula (5 yrs back, school hours)","top 5%",130,0.476190476190476
-"income_group","Middle income","City formula (5 yrs back, school hours)","top 5%",69,0.252747252747253
-"income_group","High income","City formula (5 yrs back, school hours)","top 5%",74,0.271062271062271
-"income_group","Low income","5 yrs back, all hours","top 1%",39,0.722222222222222
-"income_group","Middle income","5 yrs back, all hours","top 1%",13,0.240740740740741
-"income_group","High income","5 yrs back, all hours","top 1%",2,0.037037037037037
-"income_group","Low income","5 yrs back, all hours","top 5%",144,0.527472527472527
-"income_group","Middle income","5 yrs back, all hours","top 5%",78,0.285714285714286
-"income_group","High income","5 yrs back, all hours","top 5%",51,0.186813186813187
-"income_group","Low income","Forecast (this model)","top 1%",31,0.574074074074074
-"income_group","Middle income","Forecast (this model)","top 1%",15,0.277777777777778
-"income_group","High income","Forecast (this model)","top 1%",8,0.148148148148148
-"income_group","Low income","Forecast (this model)","top 5%",147,0.538461538461538
-"income_group","Middle income","Forecast (this model)","top 5%",79,0.289377289377289
-"income_group","High income","Forecast (this model)","top 5%",47,0.172161172161172
-"school_type","Charter","All streets","all",1179,0.215224534501643
-"school_type","District K-8","All streets","all",2211,0.403614457831325
-"school_type","District high","All streets","all",888,0.16210295728368
-"school_type","District special education (Widener)","All streets","all",3,0.000547645125958379
-"school_type","Private / parochial","All streets","all",1197,0.218510405257393
-"school_type","Charter","City formula (5 yrs back, school hours)","top 1%",14,0.259259259259259
-"school_type","District high","City formula (5 yrs back, school hours)","top 1%",10,0.185185185185185
-"school_type","District K-8","City formula (5 yrs back, school hours)","top 1%",12,0.222222222222222
-"school_type","District special education (Widener)","City formula (5 yrs back, school hours)","top 1%",0,0
-"school_type","Private / parochial","City formula (5 yrs back, school hours)","top 1%",18,0.333333333333333
-"school_type","Charter","City formula (5 yrs back, school hours)","top 5%",70,0.256410256410256
-"school_type","District high","City formula (5 yrs back, school hours)","top 5%",60,0.21978021978022
-"school_type","District K-8","City formula (5 yrs back, school hours)","top 5%",70,0.256410256410256
-"school_type","District special education (Widener)","City formula (5 yrs back, school hours)","top 5%",2,0.00732600732600733
-"school_type","Private / parochial","City formula (5 yrs back, school hours)","top 5%",71,0.26007326007326
-"school_type","Charter","5 yrs back, all hours","top 1%",22,0.407407407407407
-"school_type","District high","5 yrs back, all hours","top 1%",5,0.0925925925925926
-"school_type","District K-8","5 yrs back, all hours","top 1%",16,0.296296296296296
-"school_type","District special education (Widener)","5 yrs back, all hours","top 1%",2,0.037037037037037
-"school_type","Private / parochial","5 yrs back, all hours","top 1%",9,0.166666666666667
-"school_type","Charter","5 yrs back, all hours","top 5%",73,0.267399267399267
-"school_type","District high","5 yrs back, all hours","top 5%",65,0.238095238095238
-"school_type","District K-8","5 yrs back, all hours","top 5%",66,0.241758241758242
-"school_type","District special education (Widener)","5 yrs back, all hours","top 5%",3,0.010989010989011
-"school_type","Private / parochial","5 yrs back, all hours","top 5%",66,0.241758241758242
-"school_type","Charter","Forecast (this model)","top 1%",18,0.333333333333333
-"school_type","District high","Forecast (this model)","top 1%",14,0.259259259259259
-"school_type","District K-8","Forecast (this model)","top 1%",9,0.166666666666667
-"school_type","District special education (Widener)","Forecast (this model)","top 1%",1,0.0185185185185185
-"school_type","Private / parochial","Forecast (this model)","top 1%",12,0.222222222222222
-"school_type","Charter","Forecast (this model)","top 5%",79,0.289377289377289
-"school_type","District high","Forecast (this model)","top 5%",67,0.245421245421245
-"school_type","District K-8","Forecast (this model)","top 5%",62,0.227106227106227
-"school_type","District special education (Widener)","Forecast (this model)","top 5%",3,0.010989010989011
-"school_type","Private / parochial","Forecast (this model)","top 5%",62,0.227106227106227
-"council","1","All streets","all",573,0.10460021905805
-"council","10","All streets","all",354,0.0646221248630887
-"council","2","All streets","all",438,0.0799561883899233
-"council","3","All streets","all",555,0.1013143483023
-"council","4","All streets","all",522,0.0952902519167579
-"council","5","All streets","all",825,0.150602409638554
-"council","6","All streets","all",501,0.0914567360350493
-"council","7","All streets","all",627,0.114457831325301
-"council","8","All streets","all",633,0.115553121577218
-"council","9","All streets","all",450,0.0821467688937568
-"council","1","City formula (5 yrs back, school hours)","top 1%",12,0.222222222222222
-"council","10","City formula (5 yrs back, school hours)","top 1%",3,0.0555555555555556
-"council","2","City formula (5 yrs back, school hours)","top 1%",6,0.111111111111111
-"council","3","City formula (5 yrs back, school hours)","top 1%",0,0
-"council","4","City formula (5 yrs back, school hours)","top 1%",0,0
-"council","5","City formula (5 yrs back, school hours)","top 1%",9,0.166666666666667
-"council","6","City formula (5 yrs back, school hours)","top 1%",0,0
-"council","7","City formula (5 yrs back, school hours)","top 1%",10,0.185185185185185
-"council","8","City formula (5 yrs back, school hours)","top 1%",10,0.185185185185185
-"council","9","City formula (5 yrs back, school hours)","top 1%",4,0.0740740740740741
-"council","1","City formula (5 yrs back, school hours)","top 5%",33,0.120879120879121
-"council","10","City formula (5 yrs back, school hours)","top 5%",8,0.0293040293040293
-"council","2","City formula (5 yrs back, school hours)","top 5%",18,0.0659340659340659
-"council","3","City formula (5 yrs back, school hours)","top 5%",26,0.0952380952380952
-"council","4","City formula (5 yrs back, school hours)","top 5%",21,0.0769230769230769
-"council","5","City formula (5 yrs back, school hours)","top 5%",44,0.161172161172161
-"council","6","City formula (5 yrs back, school hours)","top 5%",8,0.0293040293040293
-"council","7","City formula (5 yrs back, school hours)","top 5%",48,0.175824175824176
-"council","8","City formula (5 yrs back, school hours)","top 5%",54,0.197802197802198
-"council","9","City formula (5 yrs back, school hours)","top 5%",13,0.0476190476190476
-"council","1","5 yrs back, all hours","top 1%",5,0.0925925925925926
-"council","10","5 yrs back, all hours","top 1%",0,0
-"council","2","5 yrs back, all hours","top 1%",0,0
-"council","3","5 yrs back, all hours","top 1%",0,0
-"council","4","5 yrs back, all hours","top 1%",2,0.037037037037037
-"council","5","5 yrs back, all hours","top 1%",16,0.296296296296296
-"council","6","5 yrs back, all hours","top 1%",0,0
-"council","7","5 yrs back, all hours","top 1%",21,0.388888888888889
-"council","8","5 yrs back, all hours","top 1%",9,0.166666666666667
-"council","9","5 yrs back, all hours","top 1%",1,0.0185185185185185
-"council","1","5 yrs back, all hours","top 5%",30,0.10989010989011
-"council","10","5 yrs back, all hours","top 5%",6,0.021978021978022
-"council","2","5 yrs back, all hours","top 5%",20,0.0732600732600733
-"council","3","5 yrs back, all hours","top 5%",21,0.0769230769230769
-"council","4","5 yrs back, all hours","top 5%",10,0.0366300366300366
-"council","5","5 yrs back, all hours","top 5%",46,0.168498168498169
-"council","6","5 yrs back, all hours","top 5%",23,0.0842490842490843
-"council","7","5 yrs back, all hours","top 5%",51,0.186813186813187
-"council","8","5 yrs back, all hours","top 5%",51,0.186813186813187
-"council","9","5 yrs back, all hours","top 5%",15,0.0549450549450549
-"council","1","Forecast (this model)","top 1%",9,0.166666666666667
-"council","10","Forecast (this model)","top 1%",0,0
-"council","2","Forecast (this model)","top 1%",0,0
-"council","3","Forecast (this model)","top 1%",2,0.037037037037037
-"council","4","Forecast (this model)","top 1%",3,0.0555555555555556
-"council","5","Forecast (this model)","top 1%",15,0.277777777777778
-"council","6","Forecast (this model)","top 1%",0,0
-"council","7","Forecast (this model)","top 1%",14,0.259259259259259
-"council","8","Forecast (this model)","top 1%",11,0.203703703703704
-"council","9","Forecast (this model)","top 1%",0,0
-"council","1","Forecast (this model)","top 5%",34,0.124542124542125
-"council","10","Forecast (this model)","top 5%",10,0.0366300366300366
-"council","2","Forecast (this model)","top 5%",10,0.0366300366300366
-"council","3","Forecast (this model)","top 5%",23,0.0842490842490843
-"council","4","Forecast (this model)","top 5%",21,0.0769230769230769
-"council","5","Forecast (this model)","top 5%",46,0.168498168498169
-"council","6","Forecast (this model)","top 5%",24,0.0879120879120879
-"council","7","Forecast (this model)","top 5%",48,0.175824175824176
-"council","8","Forecast (this model)","top 5%",50,0.183150183150183
-"council","9","Forecast (this model)","top 5%",7,0.0256410256410256
+"outcome","set","group","street_years","share","dimension"
+"ksi","All streets","Low income",2331,0.42552026286966,"income_group"
+"ksi","All streets","Middle income",1632,0.297918948521358,"income_group"
+"ksi","All streets","High income",1515,0.276560788608981,"income_group"
+"ksi","Flagged","Low income",170,0.622710622710623,"income_group"
+"ksi","Flagged","Middle income",68,0.249084249084249,"income_group"
+"ksi","Flagged","High income",35,0.128205128205128,"income_group"
+"ped","All streets","Low income",2331,0.42552026286966,"income_group"
+"ped","All streets","Middle income",1632,0.297918948521358,"income_group"
+"ped","All streets","High income",1515,0.276560788608981,"income_group"
+"ped","Flagged","Low income",131,0.47985347985348,"income_group"
+"ped","Flagged","Middle income",86,0.315018315018315,"income_group"
+"ped","Flagged","High income",56,0.205128205128205,"income_group"
+"spd","All streets","Low income",2331,0.42552026286966,"income_group"
+"spd","All streets","Middle income",1632,0.297918948521358,"income_group"
+"spd","All streets","High income",1515,0.276560788608981,"income_group"
+"spd","Flagged","Low income",147,0.538461538461538,"income_group"
+"spd","Flagged","Middle income",84,0.307692307692308,"income_group"
+"spd","Flagged","High income",42,0.153846153846154,"income_group"
+"ksi","All streets","Charter",1179,0.215224534501643,"school_type"
+"ksi","All streets","District high",888,0.16210295728368,"school_type"
+"ksi","All streets","District K-8",2211,0.403614457831325,"school_type"
+"ksi","All streets","District special education (Widener)",3,0.000547645125958379,"school_type"
+"ksi","All streets","Private / parochial",1197,0.218510405257393,"school_type"
+"ksi","Flagged","Charter",80,0.293040293040293,"school_type"
+"ksi","Flagged","District high",75,0.274725274725275,"school_type"
+"ksi","Flagged","District K-8",51,0.186813186813187,"school_type"
+"ksi","Flagged","District special education (Widener)",3,0.010989010989011,"school_type"
+"ksi","Flagged","Private / parochial",64,0.234432234432234,"school_type"
+"ped","All streets","Charter",1179,0.215224534501643,"school_type"
+"ped","All streets","District high",888,0.16210295728368,"school_type"
+"ped","All streets","District K-8",2211,0.403614457831325,"school_type"
+"ped","All streets","District special education (Widener)",3,0.000547645125958379,"school_type"
+"ped","All streets","Private / parochial",1197,0.218510405257393,"school_type"
+"ped","Flagged","Charter",67,0.245421245421245,"school_type"
+"ped","Flagged","District high",75,0.274725274725275,"school_type"
+"ped","Flagged","District K-8",57,0.208791208791209,"school_type"
+"ped","Flagged","District special education (Widener)",3,0.010989010989011,"school_type"
+"ped","Flagged","Private / parochial",71,0.26007326007326,"school_type"
+"spd","All streets","Charter",1179,0.215224534501643,"school_type"
+"spd","All streets","District high",888,0.16210295728368,"school_type"
+"spd","All streets","District K-8",2211,0.403614457831325,"school_type"
+"spd","All streets","District special education (Widener)",3,0.000547645125958379,"school_type"
+"spd","All streets","Private / parochial",1197,0.218510405257393,"school_type"
+"spd","Flagged","Charter",79,0.289377289377289,"school_type"
+"spd","Flagged","District high",74,0.271062271062271,"school_type"
+"spd","Flagged","District K-8",66,0.241758241758242,"school_type"
+"spd","Flagged","District special education (Widener)",2,0.00732600732600733,"school_type"
+"spd","Flagged","Private / parochial",52,0.19047619047619,"school_type"
+"ksi","All streets","1",573,0.10460021905805,"council"
+"ksi","All streets","10",354,0.0646221248630887,"council"
+"ksi","All streets","2",438,0.0799561883899233,"council"
+"ksi","All streets","3",555,0.1013143483023,"council"
+"ksi","All streets","4",522,0.0952902519167579,"council"
+"ksi","All streets","5",825,0.150602409638554,"council"
+"ksi","All streets","6",501,0.0914567360350493,"council"
+"ksi","All streets","7",627,0.114457831325301,"council"
+"ksi","All streets","8",633,0.115553121577218,"council"
+"ksi","All streets","9",450,0.0821467688937568,"council"
+"ksi","Flagged","1",25,0.0915750915750916,"council"
+"ksi","Flagged","10",11,0.0402930402930403,"council"
+"ksi","Flagged","2",7,0.0256410256410256,"council"
+"ksi","Flagged","3",21,0.0769230769230769,"council"
+"ksi","Flagged","4",23,0.0842490842490843,"council"
+"ksi","Flagged","5",40,0.146520146520147,"council"
+"ksi","Flagged","6",30,0.10989010989011,"council"
+"ksi","Flagged","7",59,0.216117216117216,"council"
+"ksi","Flagged","8",51,0.186813186813187,"council"
+"ksi","Flagged","9",6,0.021978021978022,"council"
+"ped","All streets","1",573,0.10460021905805,"council"
+"ped","All streets","10",354,0.0646221248630887,"council"
+"ped","All streets","2",438,0.0799561883899233,"council"
+"ped","All streets","3",555,0.1013143483023,"council"
+"ped","All streets","4",522,0.0952902519167579,"council"
+"ped","All streets","5",825,0.150602409638554,"council"
+"ped","All streets","6",501,0.0914567360350493,"council"
+"ped","All streets","7",627,0.114457831325301,"council"
+"ped","All streets","8",633,0.115553121577218,"council"
+"ped","All streets","9",450,0.0821467688937568,"council"
+"ped","Flagged","1",39,0.142857142857143,"council"
+"ped","Flagged","10",7,0.0256410256410256,"council"
+"ped","Flagged","2",10,0.0366300366300366,"council"
+"ped","Flagged","3",30,0.10989010989011,"council"
+"ped","Flagged","4",6,0.021978021978022,"council"
+"ped","Flagged","5",54,0.197802197802198,"council"
+"ped","Flagged","6",21,0.0769230769230769,"council"
+"ped","Flagged","7",39,0.142857142857143,"council"
+"ped","Flagged","8",59,0.216117216117216,"council"
+"ped","Flagged","9",8,0.0293040293040293,"council"
+"spd","All streets","1",573,0.10460021905805,"council"
+"spd","All streets","10",354,0.0646221248630887,"council"
+"spd","All streets","2",438,0.0799561883899233,"council"
+"spd","All streets","3",555,0.1013143483023,"council"
+"spd","All streets","4",522,0.0952902519167579,"council"
+"spd","All streets","5",825,0.150602409638554,"council"
+"spd","All streets","6",501,0.0914567360350493,"council"
+"spd","All streets","7",627,0.114457831325301,"council"
+"spd","All streets","8",633,0.115553121577218,"council"
+"spd","All streets","9",450,0.0821467688937568,"council"
+"spd","Flagged","1",27,0.0989010989010989,"council"
+"spd","Flagged","10",22,0.0805860805860806,"council"
+"spd","Flagged","2",3,0.010989010989011,"council"
+"spd","Flagged","3",20,0.0732600732600733,"council"
+"spd","Flagged","4",30,0.10989010989011,"council"
+"spd","Flagged","5",33,0.120879120879121,"council"
+"spd","Flagged","6",40,0.146520146520147,"council"
+"spd","Flagged","7",50,0.183150183150183,"council"
+"spd","Flagged","8",44,0.161172161172161,"council"
+"spd","Flagged","9",4,0.0146520146520147,"council"

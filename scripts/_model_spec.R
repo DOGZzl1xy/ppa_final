@@ -1,10 +1,9 @@
 # _model_spec.R
-# The model specification, shared by 07_model.R, 08_rank_2026.R and
-# 09_models_tried.R so that all three use exactly the same model.
+# School hours = weekdays 07:00–15:59, excluding July and August (see 05).
+# Street outcomes and own-type lags use this window. Context stays all-hours.
 
 OUTCOMES <- c("ped", "spd", "ksi")           # pedestrian, speeding-related, killed-or-seriously-injured
-W <- c(ksi = 5, ped = 3, spd = 1)            # the city's own scoring weights (March 2025 memo)
-HIGH_RISK <- 8                               # "high-risk" street-year: actual score >= 8 (evaluation only)
+OUTCOME_NAMES <- c(ped = "Pedestrian", spd = "Speeding-related", ksi = "Fatal or serious injury")
 
 # Predictors. OUT is replaced by the outcome being modelled.
 #   s_ = this street unit, z_ = all fronting streets of the same campus,
@@ -13,42 +12,75 @@ HIGH_RISK <- 8                               # "high-risk" street-year: actual s
 RHS <- paste(
   "log1p(s_OUT_lag3) + log1p(s_OUT_lag1)",       # this street's own history of that crash type
   "log1p(s_all_lag3)",                           # all crashes on this street
-  "log1p(z_OUT_lag3) + log1p(r_OUT_lag3)",       # the campus's other streets; the surrounding ring
+  "log1p(z_OUT_lag3) + log1p(r_OUT_lag3)",       # the entire campus frontage; the surrounding ring
   "log(street_ft) + factor(street_class) + speed30 + n_signals",
   "log1p(bus_activity)",                         # SEPTA weekday boardings + alightings (proxy for people on foot)
   "yr",                                          # year fixed effect
   sep = " + ")
 
-model_formula <- function(o, rhs = RHS, prefix = "s_", suffix = "") {
-  as.formula(paste0(prefix, o, suffix, " ~ ", gsub("OUT", paste0(o, suffix), rhs)))
+model_formula <- function(o, rhs = RHS, window = c("school", "all"), prefix = "s_") {
+  window <- match.arg(window)
+  suffix <- if (window == "all") "" else if (prefix == "z_") "_sh" else "sh"
+  # Only the target street (or target campus for model I) uses windowed lags.
+  own <- paste0(prefix, "OUT_lag")
+  rhs <- gsub(own, paste0(prefix, o, suffix, "_lag"), rhs, fixed = TRUE)
+  as.formula(paste0(prefix, o, suffix, " ~ ", gsub("OUT", o, rhs, fixed = TRUE)))
 }
 
-score_of <- function(ksi, ped, spd) W[["ksi"]] * ksi + W[["ped"]] * ped + W[["spd"]] * spd
-
-# Fit the three Poisson models on `train`, add predictions p_ped / p_spd / p_ksi
-# and the combined p_score to `new`.
-fit_predict <- function(train, new, rhs = RHS) {
+fit_predict <- function(train, new, rhs = RHS, window = "school") {
   for (o in OUTCOMES) {
-    m <- glm(model_formula(o, rhs), family = poisson, data = train)
+    m <- glm(model_formula(o, rhs, window), family = poisson, data = train)
     new[[paste0("p_", o)]] <- predict(m, new, type = "response")
   }
-  new$p_score <- score_of(new$p_ksi, new$p_ped, new$p_spd)
   new
 }
 
 mae  <- function(p, y) mean(abs(p - y))
 rmse <- function(p, y) sqrt(mean((p - y)^2))
-auc1 <- function(p, y) as.numeric(pROC::auc(pROC::roc(y, p, quiet = TRUE)))
+auc1 <- function(p, y) {
+  if (length(unique(y)) < 2) return(NA_real_)
+  as.numeric(pROC::auc(pROC::roc(y, p, quiet = TRUE, direction = "<")))
+}
 
-# Confusion matrix for "ranked in the top `share` of streets that year" vs "actually high-risk".
-top_share_confusion <- function(d, score_col, share) {
-  n <- round(share * dplyr::n_distinct(d$unit_id))
-  d <- d %>% dplyr::group_by(year) %>%
-    dplyr::mutate(flag = rank(-.data[[score_col]], ties.method = "first") <= n) %>% dplyr::ungroup()
-  c(AUC = auc1(d[[score_col]], d$high), ranked_per_year = n,
-    TP = sum(d$flag & d$high), FP = sum(d$flag & !d$high), FN = sum(!d$flag & d$high), TN = sum(!d$flag & !d$high),
-    precision = sum(d$flag & d$high) / sum(d$flag),
-    sensitivity = sum(d$flag & d$high) / sum(d$high),
-    specificity = sum(!d$flag & !d$high) / sum(!d$high),
-    mean_actual_score = mean(d$score[d$flag]))
+# One row per unit, year and type. Each forecast is in crashes per street-year.
+by_outcome <- function(d) {
+  dplyr::bind_rows(lapply(OUTCOMES, function(o) {
+    y <- d[[paste0("s_", o, "sh")]]
+    p <- d[[paste0("p_", o)]]
+    stopifnot(all(is.finite(p)), all(p >= 0), !anyNA(y))
+    data.frame(unit_id = d$unit_id, year = d$year, outcome = o,
+               actual = y, predicted = p, event = y > 0)
+  }))
+}
+
+# Apply the same diagnostic threshold citywide before splitting into groups.
+flag_events <- function(x, share = .05) {
+  x %>% group_by(outcome, year) %>%
+    arrange(desc(predicted), unit_id, .by_group = TRUE) %>%
+    mutate(flag = row_number() <= round(n() * share)) %>% ungroup()
+}
+count_metrics <- function(x) {
+  x %>% summarise(n = n(), mean_actual = mean(actual), mean_predicted = mean(predicted),
+                  MAE = mae(predicted, actual), RMSE = rmse(predicted, actual),
+                  AUC = auc1(predicted, event), .groups = "drop")
+}
+confusion <- function(x) {
+  x %>% summarise(TP = sum(flag & event), FP = sum(flag & !event),
+                  FN = sum(!flag & event), TN = sum(!flag & !event),
+                  sensitivity = TP / na_if(TP + FN, 0L),
+                  specificity = TN / na_if(TN + FP, 0L), .groups = "drop")
+}
+
+# Policy weights from the March 2025 OTIS memo. They order streets after the
+# forecast is made; they never enter fitting, model choice or error metrics.
+W <- c(ksi = 5, ped = 3, spd = 1)
+weighted <- function(ksi, ped, spd) W[["ksi"]] * ksi + W[["ped"]] * ped + W[["spd"]] * spd
+
+# Percentile within one year (0-1]. "Both high" keeps the lower of the forecast
+# and five-year-history percentiles, so a street needs support from both lists.
+# The forecast percentile breaks ties, because history has many zeros.
+pct_rank <- function(x) rank(x, ties.method = "average") / length(x)
+both_high <- function(forecast, history) {
+  pf <- pct_rank(forecast)
+  pmin(pf, pct_rank(history)) + 1e-6 * pf
 }

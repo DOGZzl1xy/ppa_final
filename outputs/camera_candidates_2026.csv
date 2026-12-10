@@ -1,0 +1,21 @@
+"list","position","unit_id","campus_id","school","street","both_high_percentile","review_rank","history_rank","predicted_score","five_year_history_score","school_type","income_group","council_district","city_pilot_zone","corridor_cameras_existing"
+"all_streets",1,962,238,"FREIRE CHARTER SCHOOL","MARKET ST",0.999,1,2,5.51,37,"Charter","Middle income","1",FALSE,FALSE
+"all_streets",2,525,136,"(unnamed) 5612 GREENE ST","W CHELTEN AVE",0.997,7,1,3.7,40,"Private / parochial","Low income","8",FALSE,FALSE
+"all_streets",3,1036,258,"MULTI-CULTURAL ACADEMY","N BROAD ST",0.996,2,7,5.24,26,"Charter","Middle income","5",FALSE,TRUE
+"all_streets",4,783,199,"REVOLUTION SCHOOL","S BROAD ST",0.995,9,3,3.47,34,"Private / parochial","High income","2",FALSE,TRUE
+"all_streets",5,808,205,"CREATIVE AND PERFORMING ARTS","S BROAD ST",0.993,10,12,3.27,22,"District high","High income","2",FALSE,TRUE
+"all_streets",6,903,226,"K012 KIDS SCHOOL","S 12TH ST",0.991,11,17,3.03,21,"Private / parochial","High income","1",FALSE,FALSE
+"all_streets",7,1312,330,"VISITATION SCHOOL","E LEHIGH AVE",0.989,18,4,2.68,34,"Private / parochial","Low income","7",TRUE,FALSE
+"all_streets",8,370,98,"HIGH SCHOOL OF THE FUTURE","W GIRARD AVE",0.988,6,21,3.81,19,"District high","Low income","4",TRUE,FALSE
+"all_streets",9,705,182,"SOUTH PHILADELPHIA HIGH SCHOOL / SOUTH PHILADELPHIA HIGH SCHOOL EOP","S BROAD ST",0.988,8,22,3.68,19,"District high","High income","1",FALSE,TRUE
+"all_streets",10,1592,394,"CASTOR GARDENS MIDDLE SCHOOL","COTTMAN AVE",0.986,21,8,2.52,26,"District K-8","Middle income","9",FALSE,FALSE
+"skip_existing_cameras",1,962,238,"FREIRE CHARTER SCHOOL","MARKET ST",0.999,1,2,5.51,37,"Charter","Middle income","1",FALSE,FALSE
+"skip_existing_cameras",2,525,136,"(unnamed) 5612 GREENE ST","W CHELTEN AVE",0.997,7,1,3.7,40,"Private / parochial","Low income","8",FALSE,FALSE
+"skip_existing_cameras",3,903,226,"K012 KIDS SCHOOL","S 12TH ST",0.991,11,17,3.03,21,"Private / parochial","High income","1",FALSE,FALSE
+"skip_existing_cameras",4,1312,330,"VISITATION SCHOOL","E LEHIGH AVE",0.989,18,4,2.68,34,"Private / parochial","Low income","7",TRUE,FALSE
+"skip_existing_cameras",5,370,98,"HIGH SCHOOL OF THE FUTURE","W GIRARD AVE",0.988,6,21,3.81,19,"District high","Low income","4",TRUE,FALSE
+"skip_existing_cameras",6,1592,394,"CASTOR GARDENS MIDDLE SCHOOL","COTTMAN AVE",0.986,21,8,2.52,26,"District K-8","Middle income","9",FALSE,FALSE
+"skip_existing_cameras",7,473,122,"MASTERY CHARTER @ PICKETT","WAYNE AVE",0.985,22,23,2.48,19,"Charter","Middle income","8",FALSE,FALSE
+"skip_existing_cameras",8,848,214,"ROMAN CATHOLIC HIGH SCHOOL","VINE ST",0.981,4,32,4.41,17,"Private / parochial","High income","1",FALSE,FALSE
+"skip_existing_cameras",9,109,30,"SAYRE, WILLIAM L. HIGH SCHOOL","WALNUT ST",0.981,12,33,3.02,17,"District high","Middle income","3",TRUE,FALSE
+"skip_existing_cameras",10,1076,267,"WIDENER MEMORIAL SCHOOL","W OLNEY AVE",0.98,28,27,2.18,18,"District special education (Widener)","Low income","8",TRUE,FALSE
