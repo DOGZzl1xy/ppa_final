@@ -148,7 +148,7 @@ Publish the model and its annual results. Check school schedules, legal eligibil
 |---|---|
 | Oscar Luo | Quarto report and presentation materials on `dev2`; original additional analyses are recorded in that branch's history |
 | Chenyan Zhao | Directed the school-hour model and course-metric evaluation changes on `dev`; reviewed the project scope and results with AI coding assistance |
-| Xuanyu Zhou | Team to complete |
+| Xuanyu Zhou | Set up the team repository and contributed the initial R scripts for crash data cleaning, school-zone construction, and campus and street panel preparation. |
 | Terry Xu | Edited the Quarto report to clarify camera eligibility and equity measures on `quarto` |
 
 ## Reproducibility {.unnumbered}
