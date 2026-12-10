@@ -99,7 +99,7 @@ Exact service URLs are in `scripts/01_download_data.R`.
 
 ## Status
 
-The analysis and rendered Quarto report are ready for team review. GitHub Pages deployment, portfolio links, Xuanyu's contribution entry and the final pitch still need team review.
+The analysis and rendered Quarto report include all four team contributions. GitHub Pages deployment, portfolio links and the final pitch still need team review.
 
 
 ## Report
