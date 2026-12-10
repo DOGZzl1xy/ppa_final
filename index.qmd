@@ -1,6 +1,11 @@
 ---
 title: "Next year's school streets"
 subtitle: "A forecast to guide Philadelphia's school-zone speed cameras. MUSA 5080 Final Challenge, Fall 2026"
+author:
+  - Oscar Luo
+  - Chenyan Zhao
+  - Xuanyu Zhou
+  - Terry Xu
 date: "December 10, 2026"
 ---
 
@@ -17,6 +22,7 @@ rs <- tab("site_replay_summary"); rp <- tab("site_replay"); cal <- tab("calibrat
 scr <- tab("equity_screen_by_group"); moves <- tab("equity_who_moves"); pays <- tab("equity_screen_context")
 report <- tab("equity_reporting_check")
 short <- read.csv("outputs/ranking_2026_shortlist.csv")
+all26 <- read.csv("outputs/ranking_2026_all_streets.csv")
 cams <- read.csv("outputs/camera_candidates_2026.csv")
 
 pts <- function(period, method, k) rs$points[rs$period == period & rs$method == method & rs$sites_per_year == k]
@@ -43,9 +49,11 @@ rep_share <- function(g, p) report$ksi_share_of_reported[report$income_group == 
 
 **Who gains and who pays.** Low-income tracts hold `r pc(sc("forecast", "Low income", "share_of_streets"))` of school streets and receive `r pc(sc("forecast", "Low income", "share_of_flags"))` of the forecast's flags, because next year's crashes are concentrated there. The same streets carry more false alarms: `r pc(sc("forecast", "Low income", "false_alarm_rate"), 1)` of crash-free low-income streets are flagged, against `r pc(sc("forecast", "High income", "false_alarm_rate"), 1)` of high-income ones. District K-8 schools are missed most; only `r pc(sc("forecast", "District K-8", "caught_rate", "school type"))` of their crash streets are flagged. Section 7 lists the safeguards we recommend.
 
-## The decision
+## Background and the decision
 
-Pennsylvania's Act 38 of 2023 lets Philadelphia run automated speed enforcement in at most five school zones at a time. A zone is a stretch of street of up to 1,600 feet, and the cameras run only while the school-zone lights flash. OTIS chooses the zones with the Philadelphia Parking Authority, PennDOT, the School District, the Streets Department and the Mayor's Office. Philadelphia Code §12-3403 currently names seven specific segments, so a new list informs the next authorization rather than next month's camera.
+Pennsylvania's Act 38 of 2023 renewed Philadelphia's automated speed enforcement program and lets the city run speed cameras in at most five school zones at a time. A zone is a stretch of street of up to 1,600 feet, and the cameras run only while the school-zone lights flash. OTIS chooses the zones with the Philadelphia Parking Authority, PennDOT, the School District, the Streets Department and the Mayor's Office.
+
+In March 2025 OTIS chose seven pilot zones: Visitation B.V.M. School on East Lehigh Avenue, John B. Stetson Middle School on East Allegheny Avenue, KIPP North Philadelphia Charter School on 16th Street, Widener Memorial School on West Olney Avenue, Northeast High School on Cottman Avenue, High School of the Future on West Girard Avenue and William L. Sayre High School on Walnut Street. Cameras go to five of them first and are expected to move once those sites have been evaluated, so the city will have to choose again. Philadelphia Code §12-3403 currently names the seven segments, so a new list informs the next authorization rather than next month's camera.
 
 The [March 2025 OTIS memo](reference/city_ASE_school_zones_memo_2025-03.pdf) describes the current method. For each school, OTIS takes the street segments within about 800 feet, counts crashes within 50 feet of them on weekdays between 7:00 and 15:59 in 2019 to 2023, and scores 5 points for each crash that killed or seriously injured someone (KSI), 3 for each pedestrian crash and 1 for each speeding-related crash. The final seven also reflect manual edits, so the published list cannot be rebuilt from public data. We therefore compare our forecast with the city's formula, applied the same way to our streets, and not with the published list.
 
@@ -100,7 +108,7 @@ The city's 5/3/1 weights enter only after the three counts are predicted. They o
 #| code-fold: show
 #| code-summary: "The model, from scripts/_model_spec.R"
 source("scripts/_model_spec.R")
-model_formula("ped")
+print(model_formula("ped"), showEnv = FALSE)
 ```
 
 ### Predictors
@@ -223,7 +231,7 @@ Three results matter for the city.
 
 ## The 2026 lists
 
-We refit the model on 2016 to 2025 and forecast 2026 from 2023 to 2025 history. Both lists keep one street per campus and skip overlapping zones on the same street. Streets that already have corridor speed cameras stay on the lists with a label; whether to skip them is the city's call, and it matters, because three of the forecast's top five are on North Broad Street, which already has them.
+We refit the model on 2016 to 2025 and forecast 2026 from 2023 to 2025 history. Both lists keep one street per campus and skip overlapping zones on the same street. Streets that already have corridor speed cameras stay on the lists with a label; whether to skip them is the city's call, and it matters, because three of the forecast's top five are on North Broad Street, which already has them. The forecast also lines up with the city's own choices: `r sum(all26$rank[all26$city_pilot_zone] <= 50)` of the 7 pilot zones rank in its top 50 of `r big(nrow(all26))` streets for 2026, and `r sum(cams$city_pilot_zone[cams$list == "skip_existing_cameras" & cams$position <= 5])` of the 5 camera candidates that skip existing cameras are pilot zones already.
 
 ```{r review}
 short %>% head(18) %>%
@@ -295,9 +303,10 @@ scr %>% filter(dimension %in% c("income", "school type"), group %in% groups) %>%
 
 | Member | Contribution |
 |---|---|
-| To be completed | |
-| To be completed | |
-| To be completed | |
+| Oscar Luo | dev2 branch: the six-year site replay, camera candidates, calibration and the equity analysis on one list; this report and the pitch deck |
+| Chenyan Zhao | To be completed |
+| Xuanyu Zhou | To be completed |
+| Terry Xu | To be completed |
 
 ## Data sources and files {.unnumbered}
 

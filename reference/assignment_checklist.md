@@ -36,7 +36,7 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 | Full reproducible model-building process, including models tried and dropped | Done | Section 3; code in `scripts/` |
 | Who wins and who loses, backed by error analysis | Done | Section 6 |
 | Limitations and safeguards | Done | Section 7 |
-| Statement of each member's contribution | **Team to complete** | Section 8 |
+| Statement of each member's contribution | **Three rows to complete** | Section 8 |
 
 ## Repository
 

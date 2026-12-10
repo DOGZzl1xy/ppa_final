@@ -78,4 +78,4 @@ Exact service URLs are in `scripts/01_download_data.R`.
 
 ## Still to do
 
-The team contribution table in `index.qmd`, GitHub Pages (Settings > Pages > deploy from `/docs`), links from each member's portfolio, and the pitch.
+Three rows of the team contribution table in `index.qmd` (Chenyan, Xuanyu and Terry), GitHub Pages (Settings > Pages > deploy from `/docs`), links from each member's portfolio, and the pitch.
