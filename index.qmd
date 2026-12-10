@@ -144,12 +144,14 @@ Publish the model and its annual results. Check school schedules, legal eligibil
 
 ## Team contributions
 
+All four team members helped develop the project idea, define the research question, and design the school street review approach.
+
 | Member | Contribution |
 |---|---|
-| Oscar Luo | Quarto report and presentation materials on `dev2`; original additional analyses are recorded in that branch's history |
-| Chenyan Zhao | Directed the school-hour model and course-metric evaluation changes on `dev`; reviewed the project scope and results with AI coding assistance |
-| Xuanyu Zhou | Set up the team repository and contributed the initial R scripts for crash data cleaning, school-zone construction, and campus and street panel preparation. |
-| Terry Xu | Edited the Quarto report to clarify camera eligibility and equity measures on `quarto` |
+| Oscar Luo | Drafted the Quarto report and created the presentation slides. |
+| Chenyan Zhao | Refined the school-hour crash models, evaluated their performance, and organized the project repository with Terry. |
+| Xuanyu Zhou | Set up the repository, prepared the crash and school street data, and developed the initial prediction models. |
+| Terry Xu | Organized the project repository with Chenyan and revised the Quarto report to clarify camera eligibility and equity findings. |
 
 ## Reproducibility {.unnumbered}
 
