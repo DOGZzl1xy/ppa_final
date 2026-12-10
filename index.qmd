@@ -216,7 +216,7 @@ data.frame(Group = c("Low-income tract", "District K-8", "District high school",
         caption = "Composition of the 2026 ranking before site selection")
 ```
 
-Major arterials account for 120 of the 183 highest-ranked units. The model predicts total counts, so busy or long frontages can attract attention. Ranking per 1,000 ft instead retained four of the five field sites. The all-hours alternative also retained four. Equal weights retained all five. The [scenario table](outputs/tables/forecast_overlap.csv) shows how membership changes for longer lists.
+Major arterials account for 120 of the 183 highest-ranked units. The model predicts total counts, so busy or long frontages can attract attention. The [site selection checks](#site-robustness) examine how the list changes when we rank streets by priority points per 1,000 ft.
 
 ### Five locations for field review
 
@@ -233,6 +233,50 @@ short %>% head(5) %>%
 For example, Market Street leads largely because of its pedestrian forecast. Multi-Cultural Academy has a higher KSI forecast. The individual columns tell a field team what to investigate. Displayed counts are rounded after the points are calculated.
 
 The city should verify current legal eligibility, schedules and existing interventions before considering enforcement. [Philadelphia Code §12-3403](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) identifies eligible segments. A high rank alone cannot authorise installation.
+
+## Robustness and sensitivity analysis {#robustness}
+
+### Model robustness {#model-robustness}
+
+**Would updating the models every year change their performance?** We compared the fixed 2016–2022 fits with models refitted each year using all available training years through the preceding December. Both approaches update the crash histories. They share the same 2023 fit, so the comparison below focuses on 2024 and 2025. We evaluate each crash type separately, before applying any policy weights.
+
+```{r robustness-model}
+annual <- tab("annual_validation")
+changes <- annual %>% filter(year > 2023) %>%
+  select(outcome, year, fit, AUC, MAE) %>%
+  pivot_wider(names_from = fit, values_from = c(AUC, MAE))
+changes %>%
+  arrange(match(outcome, OUTCOMES), year) %>%
+  transmute(Outcome = unname(OUTCOME_NAMES[outcome]), Year = year,
+            `Fixed AUC` = AUC_fixed, `Refit AUC` = AUC_annual_refit,
+            `Fixed MAE` = MAE_fixed, `Refit MAE` = MAE_annual_refit) %>%
+  kable(digits = 3, caption = "Fixed and annually refitted forecasts on the same 1,826 street units per year")
+```
+
+Annual refitting changed AUC by less than 0.005 and MAE by less than 0.003 crashes per street-year in every comparison. **Performance varied more across years.** For speeding-related crashes, fixed-model AUC fell from 0.854 in 2023 to 0.741 in 2025. Both approaches underpredicted 2025 KSI counts. The fixed model predicted 0.021 per street-year and the refit predicted 0.017, against 0.028 observed. The city should check average counts as well as ranking performance each year.
+
+**Do the results depend on particular years or districts?** Excluding 2020–2021 training outcomes changed each pooled AUC by less than 0.008, although some lagged predictors still included those years. Holding out one council district at a time during 2016–2022 yielded AUCs of 0.793–0.804. Together these checks support the models’ ability to rank streets under the tested conditions. They leave uncertainty about future shifts in crash frequency. See the [annual results](outputs/tables/annual_validation.csv) and [district results](outputs/tables/spatial_cv_by_council_district.csv).
+
+### Site selection robustness {#site-robustness}
+
+**Would the city visit the same places under different priorities?** We compared each alternative with the 2026 school-hour list using 5/3/1 weights in KSI, pedestrian and speeding-related order. The first three alternatives change only the weights. The fourth ranks points per 1,000 ft. The last uses forecasts for all hours. Every list applies the same campus and street-overlap rules.
+
+```{r robustness-sites}
+scenarios <- c(equal = "Equal weights (1/1/1)", severity = "More weight on KSI (10/3/1)",
+               speeding = "More weight on speeding (5/3/3)",
+               per_1000ft = "Points per 1,000 ft", all_hours = "All-hours forecasts")
+tab("forecast_overlap") %>%
+  filter(scenario %in% names(scenarios)) %>%
+  arrange(match(scenario, names(scenarios)), top_k) %>%
+  transmute(Alternative = unname(scenarios[scenario]), top_k,
+            shared = paste0(shared_streets, "/", top_k)) %>%
+  pivot_wider(names_from = top_k, names_prefix = "Top ", values_from = shared) %>%
+  kable(caption = "Campus-street pairs shared with the original list at each review capacity")
+```
+
+Each alternative retained at least four of the original five sites. **Three appeared in every top five** — Freire Charter School on Market Street, Multi-Cultural Academy on North Broad Street and YES Philly on North Broad Street. Membership can stay the same even when visit order changes. Giving speeding more weight moved Multi-Cultural Academy ahead of Freire Charter School.
+
+Longer lists were more sensitive to the choice between total burden and risk per unit of road length. Ranking per 1,000 ft kept only five of the original ten sites. For five visits, the city could start with the three recurring sites and review the remaining choices against local priorities. Overlap measures agreement between lists. It cannot tell us how many crashes a visit would prevent. See the [scenario rankings](outputs/tables/forecast_scenarios.csv) and [overlap counts](outputs/tables/forecast_overlap.csv).
 
 ## Who gains and who loses
 

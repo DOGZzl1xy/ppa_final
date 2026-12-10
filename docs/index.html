@@ -166,9 +166,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#model-building" id="toc-model-building" class="nav-link" data-scroll-target="#model-building"><span class="header-section-number">2</span> Model building</a></li>
   <li><a href="#validation" id="toc-validation" class="nav-link" data-scroll-target="#validation"><span class="header-section-number">3</span> Validation</a></li>
   <li><a href="#the-2026-review-list" id="toc-the-2026-review-list" class="nav-link" data-scroll-target="#the-2026-review-list"><span class="header-section-number">4</span> The 2026 review list</a></li>
-  <li><a href="#who-gains-and-who-loses" id="toc-who-gains-and-who-loses" class="nav-link" data-scroll-target="#who-gains-and-who-loses"><span class="header-section-number">5</span> Who gains and who loses</a></li>
-  <li><a href="#limitations-and-safeguards" id="toc-limitations-and-safeguards" class="nav-link" data-scroll-target="#limitations-and-safeguards"><span class="header-section-number">6</span> Limitations and safeguards</a></li>
-  <li><a href="#team-contributions" id="toc-team-contributions" class="nav-link" data-scroll-target="#team-contributions"><span class="header-section-number">7</span> Team contributions</a></li>
+  <li><a href="#robustness" id="toc-robustness" class="nav-link" data-scroll-target="#robustness"><span class="header-section-number">5</span> Robustness and sensitivity analysis</a></li>
+  <li><a href="#who-gains-and-who-loses" id="toc-who-gains-and-who-loses" class="nav-link" data-scroll-target="#who-gains-and-who-loses"><span class="header-section-number">6</span> Who gains and who loses</a></li>
+  <li><a href="#limitations-and-safeguards" id="toc-limitations-and-safeguards" class="nav-link" data-scroll-target="#limitations-and-safeguards"><span class="header-section-number">7</span> Limitations and safeguards</a></li>
+  <li><a href="#team-contributions" id="toc-team-contributions" class="nav-link" data-scroll-target="#team-contributions"><span class="header-section-number">8</span> Team contributions</a></li>
   <li><a href="#reproducibility" id="toc-reproducibility" class="nav-link" data-scroll-target="#reproducibility">Reproducibility</a></li>
   </ul>
 </nav>
@@ -707,7 +708,7 @@ s_ksish ~ log1p(s_ksish_lag3) + log1p(s_ksish_lag1) + log1p(s_all_lag3) +
 </table>
 </div>
 </div>
-<p>Major arterials account for 120 of the 183 highest-ranked units. The model predicts total counts, so busy or long frontages can attract attention. Ranking per 1,000 ft instead retained four of the five field sites. The all-hours alternative also retained four. Equal weights retained all five. The <a href="outputs/tables/forecast_overlap.csv">scenario table</a> shows how membership changes for longer lists.</p>
+<p>Major arterials account for 120 of the 183 highest-ranked units. The model predicts total counts, so busy or long frontages can attract attention. The <a href="#site-robustness">site selection checks</a> examine how the list changes when we rank streets by priority points per 1,000 ft.</p>
 </section>
 <section id="five-locations-for-field-review" class="level3" data-number="4.3">
 <h3 data-number="4.3" class="anchored" data-anchor-id="five-locations-for-field-review"><span class="header-section-number">4.3</span> Five locations for field review</h3>
@@ -783,10 +784,147 @@ s_ksish ~ log1p(s_ksish_lag3) + log1p(s_ksish_lag1) + log1p(s_all_lag3) +
 <p>The city should verify current legal eligibility, schedules and existing interventions before considering enforcement. <a href="https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383">Philadelphia Code §12-3403</a> identifies eligible segments. A high rank alone cannot authorise installation.</p>
 </section>
 </section>
-<section id="who-gains-and-who-loses" class="level2" data-number="5">
-<h2 data-number="5" class="anchored" data-anchor-id="who-gains-and-who-loses"><span class="header-section-number">5</span> Who gains and who loses</h2>
-<section id="who-is-more-likely-to-be-missed" class="level3" data-number="5.1">
-<h3 data-number="5.1" class="anchored" data-anchor-id="who-is-more-likely-to-be-missed"><span class="header-section-number">5.1</span> Who is more likely to be missed?</h3>
+<section id="robustness" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="robustness"><span class="header-section-number">5</span> Robustness and sensitivity analysis</h2>
+<section id="model-robustness" class="level3" data-number="5.1">
+<h3 data-number="5.1" class="anchored" data-anchor-id="model-robustness"><span class="header-section-number">5.1</span> Model robustness</h3>
+<p><strong>Would updating the models every year change their performance?</strong> We compared the fixed 2016–2022 fits with models refitted each year using all available training years through the preceding December. Both approaches update the crash histories. They share the same 2023 fit, so the comparison below focuses on 2024 and 2025. We evaluate each crash type separately, before applying any policy weights.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Fixed and annually refitted forecasts on the same 1,826 street units per year</caption>
+<colgroup>
+<col style="width: 34%">
+<col style="width: 7%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Outcome</th>
+<th style="text-align: right;">Year</th>
+<th style="text-align: right;">Fixed AUC</th>
+<th style="text-align: right;">Refit AUC</th>
+<th style="text-align: right;">Fixed MAE</th>
+<th style="text-align: right;">Refit MAE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Pedestrian</td>
+<td style="text-align: right;">2024</td>
+<td style="text-align: right;">0.808</td>
+<td style="text-align: right;">0.809</td>
+<td style="text-align: right;">0.156</td>
+<td style="text-align: right;">0.155</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Pedestrian</td>
+<td style="text-align: right;">2025</td>
+<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.147</td>
+<td style="text-align: right;">0.149</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Speeding-related</td>
+<td style="text-align: right;">2024</td>
+<td style="text-align: right;">0.791</td>
+<td style="text-align: right;">0.790</td>
+<td style="text-align: right;">0.049</td>
+<td style="text-align: right;">0.052</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Speeding-related</td>
+<td style="text-align: right;">2025</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">0.742</td>
+<td style="text-align: right;">0.041</td>
+<td style="text-align: right;">0.043</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fatal or serious injury</td>
+<td style="text-align: right;">2024</td>
+<td style="text-align: right;">0.773</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.039</td>
+<td style="text-align: right;">0.039</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fatal or serious injury</td>
+<td style="text-align: right;">2025</td>
+<td style="text-align: right;">0.796</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.045</td>
+<td style="text-align: right;">0.042</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Annual refitting changed AUC by less than 0.005 and MAE by less than 0.003 crashes per street-year in every comparison. <strong>Performance varied more across years.</strong> For speeding-related crashes, fixed-model AUC fell from 0.854 in 2023 to 0.741 in 2025. Both approaches underpredicted 2025 KSI counts. The fixed model predicted 0.021 per street-year and the refit predicted 0.017, against 0.028 observed. The city should check average counts as well as ranking performance each year.</p>
+<p><strong>Do the results depend on particular years or districts?</strong> Excluding 2020–2021 training outcomes changed each pooled AUC by less than 0.008, although some lagged predictors still included those years. Holding out one council district at a time during 2016–2022 yielded AUCs of 0.793–0.804. Together these checks support the models’ ability to rank streets under the tested conditions. They leave uncertainty about future shifts in crash frequency. See the <a href="outputs/tables/annual_validation.csv">annual results</a> and <a href="outputs/tables/spatial_cv_by_council_district.csv">district results</a>.</p>
+</section>
+<section id="site-robustness" class="level3" data-number="5.2">
+<h3 data-number="5.2" class="anchored" data-anchor-id="site-robustness"><span class="header-section-number">5.2</span> Site selection robustness</h3>
+<p><strong>Would the city visit the same places under different priorities?</strong> We compared each alternative with the 2026 school-hour list using 5/3/1 weights in KSI, pedestrian and speeding-related order. The first three alternatives change only the weights. The fourth ranks points per 1,000 ft. The last uses forecasts for all hours. Every list applies the same campus and street-overlap rules.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Campus-street pairs shared with the original list at each review capacity</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Alternative</th>
+<th style="text-align: left;">Top 5</th>
+<th style="text-align: left;">Top 10</th>
+<th style="text-align: left;">Top 20</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Equal weights (1/1/1)</td>
+<td style="text-align: left;">5/5</td>
+<td style="text-align: left;">10/10</td>
+<td style="text-align: left;">19/20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">More weight on KSI (10/3/1)</td>
+<td style="text-align: left;">4/5</td>
+<td style="text-align: left;">9/10</td>
+<td style="text-align: left;">19/20</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">More weight on speeding (5/3/3)</td>
+<td style="text-align: left;">5/5</td>
+<td style="text-align: left;">10/10</td>
+<td style="text-align: left;">19/20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Points per 1,000 ft</td>
+<td style="text-align: left;">4/5</td>
+<td style="text-align: left;">5/10</td>
+<td style="text-align: left;">14/20</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">All-hours forecasts</td>
+<td style="text-align: left;">4/5</td>
+<td style="text-align: left;">7/10</td>
+<td style="text-align: left;">18/20</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Each alternative retained at least four of the original five sites. <strong>Three appeared in every top five</strong> — Freire Charter School on Market Street, Multi-Cultural Academy on North Broad Street and YES Philly on North Broad Street. Membership can stay the same even when visit order changes. Giving speeding more weight moved Multi-Cultural Academy ahead of Freire Charter School.</p>
+<p>Longer lists were more sensitive to the choice between total burden and risk per unit of road length. Ranking per 1,000 ft kept only five of the original ten sites. For five visits, the city could start with the three recurring sites and review the remaining choices against local priorities. Overlap measures agreement between lists. It cannot tell us how many crashes a visit would prevent. See the <a href="outputs/tables/forecast_scenarios.csv">scenario rankings</a> and <a href="outputs/tables/forecast_overlap.csv">overlap counts</a>.</p>
+</section>
+</section>
+<section id="who-gains-and-who-loses" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="who-gains-and-who-loses"><span class="header-section-number">6</span> Who gains and who loses</h2>
+<section id="who-is-more-likely-to-be-missed" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="who-is-more-likely-to-be-missed"><span class="header-section-number">6.1</span> Who is more likely to be missed?</h3>
 <p>We apply each outcome’s citywide top 5% threshold first, then measure errors within groups. Each year every group faces the same cutoff for that outcome. The <a href="outputs/tables/equity_errors_by_group.csv">complete error table</a> covers all three forecasts without policy weights.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -848,8 +986,8 @@ s_ksish ~ log1p(s_ksish_lag3) + log1p(s_ksish_lag1) + log1p(s_all_lag3) +
 </figure>
 </div>
 </section>
-<section id="where-would-a-combined-review-list-concentrate" class="level3" data-number="5.2">
-<h3 data-number="5.2" class="anchored" data-anchor-id="where-would-a-combined-review-list-concentrate"><span class="header-section-number">5.2</span> Where would a combined review list concentrate?</h3>
+<section id="where-would-a-combined-review-list-concentrate" class="level3" data-number="6.2">
+<h3 data-number="6.2" class="anchored" data-anchor-id="where-would-a-combined-review-list-concentrate"><span class="header-section-number">6.2</span> Where would a combined review list concentrate?</h3>
 <p>For a separate allocation check we apply 5/3/1 to the three predictions in each test year. We keep 91 streets per year before site exclusions, yielding 273 flags over three years. Here we ask whether a flagged street-year had a reported pedestrian <strong>or</strong> KSI crash. A speeding-only year counts as a false alarm under this definition even if it warranted a visit. The false-alarm rate divides false alarms by all street-years in the group without either event.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -901,13 +1039,13 @@ s_ksish ~ log1p(s_ksish_lag3) + log1p(s_ksish_lag1) + log1p(s_all_lag3) +
 <p>We grouped 2019–2023 ACS median household income by thirds across Philadelphia tracts. Fifteen campuses used the nearest tract with an estimate. At 279 of 456 campuses, the 90% interval crossed a group boundary. Restricting the <a href="outputs/tables/equity_screen_by_group.csv">analysis</a> to more certain assignments still shows a higher share of flags in low-income areas (61.7%) than their share of eligible street-years (48.8%).</p>
 </section>
 </section>
-<section id="limitations-and-safeguards" class="level2" data-number="6">
-<h2 data-number="6" class="anchored" data-anchor-id="limitations-and-safeguards"><span class="header-section-number">6</span> Limitations and safeguards</h2>
+<section id="limitations-and-safeguards" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="limitations-and-safeguards"><span class="header-section-number">7</span> Limitations and safeguards</h2>
 <p>Single-year crash counts are noisy. Reported crashes miss near misses and may reflect changes in reporting. Street units can share intersection crashes. School-hour dates approximate individual schedules. Road attributes are snapshots, and camera start dates are unavailable. Our 2023–2025 test years informed model development, so future years are needed to confirm performance independently.</p>
 <p>Publish the model and its annual results. Check school schedules, legal eligibility, crossing demand, recent interventions, and the income mix of reviewed locations before making deployment decisions. Record intervention start and end dates because they can affect future crash histories.</p>
 </section>
-<section id="team-contributions" class="level2" data-number="7">
-<h2 data-number="7" class="anchored" data-anchor-id="team-contributions"><span class="header-section-number">7</span> Team contributions</h2>
+<section id="team-contributions" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="team-contributions"><span class="header-section-number">8</span> Team contributions</h2>
 <p>All four team members helped develop the project idea, define the research question, and design the school street review approach.</p>
 <table class="caption-top table">
 <colgroup>
@@ -1619,7 +1757,7 @@ s_ksish ~ log1p(s_ksish_lag3) + log1p(s_ksish_lag1) + log1p(s_all_lag3) +
 <span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>        <span class="at">caption =</span> <span class="st">"Composition of the 2026 ranking before site selection"</span>)</span>
 <span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>Major arterials account for 120 of the 183 highest-ranked units. The model predicts total counts, so busy or long frontages can attract attention. Ranking per 1,000 ft instead retained four of the five field sites. The all-hours alternative also retained four. Equal weights retained all five. The <span class="co">[</span><span class="ot">scenario table</span><span class="co">](outputs/tables/forecast_overlap.csv)</span> shows how membership changes for longer lists.</span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>Major arterials account for 120 of the 183 highest-ranked units. The model predicts total counts, so busy or long frontages can attract attention. The <span class="co">[</span><span class="ot">site selection checks</span><span class="co">](#site-robustness)</span> examine how the list changes when we rank streets by priority points per 1,000 ft.</span>
 <span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a><span class="fu">### Five locations for field review</span></span>
 <span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a></span>
@@ -1637,67 +1775,111 @@ s_ksish ~ log1p(s_ksish_lag3) + log1p(s_ksish_lag1) + log1p(s_all_lag3) +
 <span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>The city should verify current legal eligibility, schedules and existing interventions before considering enforcement. <span class="co">[</span><span class="ot">Philadelphia Code §12-3403</span><span class="co">](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383)</span> identifies eligible segments. A high rank alone cannot authorise installation.</span>
 <span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a><span class="fu">## Who gains and who loses</span></span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a><span class="fu">## Robustness and sensitivity analysis {#robustness}</span></span>
 <span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a><span class="fu">### Who is more likely to be missed?</span></span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a><span class="fu">### Model robustness {#model-robustness}</span></span>
 <span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>We apply each outcome’s citywide top 5% threshold first, then measure errors within groups. Each year every group faces the same cutoff for that outcome. The <span class="co">[</span><span class="ot">complete error table</span><span class="co">](outputs/tables/equity_errors_by_group.csv)</span> covers all three forecasts without policy weights.</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>**Would updating the models every year change their performance?** We compared the fixed 2016–2022 fits with models refitted each year using all available training years through the preceding December. Both approaches update the crash histories. They share the same 2023 fit, so the comparison below focuses on 2024 and 2025. We evaluate each crash type separately, before applying any policy weights.</span>
 <span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="in">```{r subgroup}</span></span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>equity <span class="sc">%&gt;%</span> <span class="fu">filter</span>(outcome <span class="sc">==</span> <span class="st">"ped"</span>, dimension <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"income_group"</span>, <span class="st">"school_type"</span>),</span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>                  group <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Low income"</span>, <span class="st">"High income"</span>, <span class="st">"District K-8"</span>, <span class="st">"District high"</span>)) <span class="sc">%&gt;%</span></span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Group =</span> group, <span class="at">Observed =</span> mean_actual, <span class="at">Predicted =</span> mean_predicted,</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>            MAE, <span class="at">Found =</span> <span class="fu">paste0</span>(TP, <span class="st">"/"</span>, TP <span class="sc">+</span> FN), <span class="at">Sensitivity =</span> <span class="fu">pct</span>(sensitivity)) <span class="sc">%&gt;%</span></span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">3</span>, <span class="at">caption =</span> <span class="st">"Pedestrian forecasts by group, 2023 to 2025. Means are crashes per street-year."</span>)</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>Pedestrian forecasts averaged 0.112 against 0.096 observed in low-income tracts and 0.079 against 0.089 in high-income tracts. Absolute error was also higher in low-income tracts (0.171 versus 0.127). Different underlying crash frequencies can affect MAE, so we also check who is missed.</span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>The pedestrian screen found 18 of 172 affected district K–8 street-years (10.5%) versus 24 of 86 at district high schools (27.9%). K–8 streets had lower mean absolute error but a larger share of missed events. A school relying only on this list could have a real crossing problem overlooked.</span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a><span class="al">![Errors by income group and school type for each count forecast.](figures/equity_errors.png)</span></span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a><span class="fu">### Where would a combined review list concentrate?</span></span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>For a separate allocation check we apply 5/3/1 to the three predictions in each test year. We keep 91 streets per year before site exclusions, yielding 273 flags over three years. Here we ask whether a flagged street-year had a reported pedestrian **or** KSI crash. A speeding-only year counts as a false alarm under this definition even if it warranted a visit. The false-alarm rate divides false alarms by all street-years in the group without either event.</span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a><span class="in">```{r screen}</span></span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>screen <span class="sc">%&gt;%</span> <span class="fu">filter</span>(dimension <span class="sc">==</span> <span class="st">"income_group"</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Group =</span> group, <span class="at">Baseline =</span> <span class="fu">pct</span>(share_of_streets),</span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>            <span class="at">Flags =</span> <span class="fu">paste0</span>(flagged, <span class="st">" ("</span>, <span class="fu">pct</span>(share_of_flags), <span class="st">")"</span>),</span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>            <span class="at">Found =</span> <span class="fu">paste0</span>(found, <span class="st">"/"</span>, positive),</span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">False-alarm rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">pct</span>(false_alarm_rate)) <span class="sc">%&gt;%</span></span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Combined review flags by tract income, 2023 to 2025"</span>)</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>Low-income tracts accounted for 42.6% of street-years and 51.6% of flags. Their false-alarm rate was 4.6%, compared with 1.6% in high-income tracts. The 50.3% shown in the presentation answers a different question about the 2026 top 10%. The combined historical screen also found 19 of 188 affected district K–8 street-years versus 32 of 102 at district high schools.</span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a><span class="al">![Distribution of the combined priority screen.](figures/equity_screen.png)</span></span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>**Who benefits and who pays?** Earlier visits can bring crossing improvements to busy streets. Unnecessary visits consume staff time and may displace quieter schools. If reviews lead to enforcement, drivers may bear financial costs. We cannot identify who pays fines from the income of the surrounding tract. Before escalating to enforcement, compare school referrals with model misses, check observed speeds and consider street design changes.</span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>We grouped 2019–2023 ACS median household income by thirds across Philadelphia tracts. Fifteen campuses used the nearest tract with an estimate. At 279 of 456 campuses, the 90% interval crossed a group boundary. Restricting the <span class="co">[</span><span class="ot">analysis</span><span class="co">](outputs/tables/equity_screen_by_group.csv)</span> to more certain assignments still shows a higher share of flags in low-income areas (61.7%) than their share of eligible street-years (48.8%).</span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a><span class="fu">## Limitations and safeguards</span></span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>Single-year crash counts are noisy. Reported crashes miss near misses and may reflect changes in reporting. Street units can share intersection crashes. School-hour dates approximate individual schedules. Road attributes are snapshots, and camera start dates are unavailable. Our 2023–2025 test years informed model development, so future years are needed to confirm performance independently.</span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>Publish the model and its annual results. Check school schedules, legal eligibility, crossing demand, recent interventions, and the income mix of reviewed locations before making deployment decisions. Record intervention start and end dates because they can affect future crash histories.</span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a><span class="fu">## Team contributions</span></span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>All four team members helped develop the project idea, define the research question, and design the school street review approach.</span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Member <span class="pp">|</span> Contribution <span class="pp">|</span></span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Oscar Luo <span class="pp">|</span> Compared site selection strategies using six years of crash data, assessed forecast calibration, drafted the Quarto report, and created the presentation slides. <span class="pp">|</span></span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Chenyan Zhao <span class="pp">|</span> Refined the school-hour crash models, evaluated their performance, and organized the project repository. <span class="pp">|</span></span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Xuanyu Zhou <span class="pp">|</span> Set up the repository, prepared the crash and school street data, and developed the initial prediction models. <span class="pp">|</span></span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Terry Xu <span class="pp">|</span> Organized the project repository and revised the Quarto report to clarify camera eligibility and equity findings. <span class="pp">|</span></span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="in">```{r robustness-model}</span></span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>annual <span class="ot">&lt;-</span> <span class="fu">tab</span>(<span class="st">"annual_validation"</span>)</span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>changes <span class="ot">&lt;-</span> annual <span class="sc">%&gt;%</span> <span class="fu">filter</span>(year <span class="sc">&gt;</span> <span class="dv">2023</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(outcome, year, fit, AUC, MAE) <span class="sc">%&gt;%</span></span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> fit, <span class="at">values_from =</span> <span class="fu">c</span>(AUC, MAE))</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>changes <span class="sc">%&gt;%</span></span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">match</span>(outcome, OUTCOMES), year) <span class="sc">%&gt;%</span></span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Outcome =</span> <span class="fu">unname</span>(OUTCOME_NAMES[outcome]), <span class="at">Year =</span> year,</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Fixed AUC</span><span class="st">`</span> <span class="ot">=</span> AUC_fixed, <span class="st">`</span><span class="at">Refit AUC</span><span class="st">`</span> <span class="ot">=</span> AUC_annual_refit,</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Fixed MAE</span><span class="st">`</span> <span class="ot">=</span> MAE_fixed, <span class="st">`</span><span class="at">Refit MAE</span><span class="st">`</span> <span class="ot">=</span> MAE_annual_refit) <span class="sc">%&gt;%</span></span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">3</span>, <span class="at">caption =</span> <span class="st">"Fixed and annually refitted forecasts on the same 1,826 street units per year"</span>)</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>Annual refitting changed AUC by less than 0.005 and MAE by less than 0.003 crashes per street-year in every comparison. **Performance varied more across years.** For speeding-related crashes, fixed-model AUC fell from 0.854 in 2023 to 0.741 in 2025. Both approaches underpredicted 2025 KSI counts. The fixed model predicted 0.021 per street-year and the refit predicted 0.017, against 0.028 observed. The city should check average counts as well as ranking performance each year.</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>**Do the results depend on particular years or districts?** Excluding 2020–2021 training outcomes changed each pooled AUC by less than 0.008, although some lagged predictors still included those years. Holding out one council district at a time during 2016–2022 yielded AUCs of 0.793–0.804. Together these checks support the models’ ability to rank streets under the tested conditions. They leave uncertainty about future shifts in crash frequency. See the <span class="co">[</span><span class="ot">annual results</span><span class="co">](outputs/tables/annual_validation.csv)</span> and <span class="co">[</span><span class="ot">district results</span><span class="co">](outputs/tables/spatial_cv_by_council_district.csv)</span>.</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a><span class="fu">### Site selection robustness {#site-robustness}</span></span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>**Would the city visit the same places under different priorities?** We compared each alternative with the 2026 school-hour list using 5/3/1 weights in KSI, pedestrian and speeding-related order. The first three alternatives change only the weights. The fourth ranks points per 1,000 ft. The last uses forecasts for all hours. Every list applies the same campus and street-overlap rules.</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a><span class="in">```{r robustness-sites}</span></span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>scenarios <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">equal =</span> <span class="st">"Equal weights (1/1/1)"</span>, <span class="at">severity =</span> <span class="st">"More weight on KSI (10/3/1)"</span>,</span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>               <span class="at">speeding =</span> <span class="st">"More weight on speeding (5/3/3)"</span>,</span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>               <span class="at">per_1000ft =</span> <span class="st">"Points per 1,000 ft"</span>, <span class="at">all_hours =</span> <span class="st">"All-hours forecasts"</span>)</span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a><span class="fu">tab</span>(<span class="st">"forecast_overlap"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(scenario <span class="sc">%in%</span> <span class="fu">names</span>(scenarios)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">match</span>(scenario, <span class="fu">names</span>(scenarios)), top_k) <span class="sc">%&gt;%</span></span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Alternative =</span> <span class="fu">unname</span>(scenarios[scenario]), top_k,</span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>            <span class="at">shared =</span> <span class="fu">paste0</span>(shared_streets, <span class="st">"/"</span>, top_k)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> top_k, <span class="at">names_prefix =</span> <span class="st">"Top "</span>, <span class="at">values_from =</span> shared) <span class="sc">%&gt;%</span></span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Campus-street pairs shared with the original list at each review capacity"</span>)</span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>Each alternative retained at least four of the original five sites. **Three appeared in every top five** — Freire Charter School on Market Street, Multi-Cultural Academy on North Broad Street and YES Philly on North Broad Street. Membership can stay the same even when visit order changes. Giving speeding more weight moved Multi-Cultural Academy ahead of Freire Charter School.</span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>Longer lists were more sensitive to the choice between total burden and risk per unit of road length. Ranking per 1,000 ft kept only five of the original ten sites. For five visits, the city could start with the three recurring sites and review the remaining choices against local priorities. Overlap measures agreement between lists. It cannot tell us how many crashes a visit would prevent. See the <span class="co">[</span><span class="ot">scenario rankings</span><span class="co">](outputs/tables/forecast_scenarios.csv)</span> and <span class="co">[</span><span class="ot">overlap counts</span><span class="co">](outputs/tables/forecast_overlap.csv)</span>.</span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a><span class="fu">## Who gains and who loses</span></span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a><span class="fu">### Who is more likely to be missed?</span></span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>We apply each outcome’s citywide top 5% threshold first, then measure errors within groups. Each year every group faces the same cutoff for that outcome. The <span class="co">[</span><span class="ot">complete error table</span><span class="co">](outputs/tables/equity_errors_by_group.csv)</span> covers all three forecasts without policy weights.</span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a><span class="in">```{r subgroup}</span></span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a>equity <span class="sc">%&gt;%</span> <span class="fu">filter</span>(outcome <span class="sc">==</span> <span class="st">"ped"</span>, dimension <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"income_group"</span>, <span class="st">"school_type"</span>),</span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>                  group <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Low income"</span>, <span class="st">"High income"</span>, <span class="st">"District K-8"</span>, <span class="st">"District high"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Group =</span> group, <span class="at">Observed =</span> mean_actual, <span class="at">Predicted =</span> mean_predicted,</span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>            MAE, <span class="at">Found =</span> <span class="fu">paste0</span>(TP, <span class="st">"/"</span>, TP <span class="sc">+</span> FN), <span class="at">Sensitivity =</span> <span class="fu">pct</span>(sensitivity)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">3</span>, <span class="at">caption =</span> <span class="st">"Pedestrian forecasts by group, 2023 to 2025. Means are crashes per street-year."</span>)</span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproducibility {.unnumbered}</span></span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>Pedestrian forecasts averaged 0.112 against 0.096 observed in low-income tracts and 0.079 against 0.089 in high-income tracts. Absolute error was also higher in low-income tracts (0.171 versus 0.127). Different underlying crash frequencies can affect MAE, so we also check who is missed.</span>
 <span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>Run <span class="in">`Rscript scripts/run_review.R`</span> from the repository root to rebuild the model outputs and figures from committed processed data. Run <span class="in">`quarto render`</span> to regenerate this report in <span class="in">`docs/`</span>. A full raw-data rebuild uses <span class="in">`Rscript scripts/run_all.R`</span> and a Census API key for step 06.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>The pedestrian screen found 18 of 172 affected district K–8 street-years (10.5%) versus 24 of 86 at district high schools (27.9%). K–8 streets had lower mean absolute error but a larger share of missed events. A school relying only on this list could have a real crossing problem overlooked.</span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a><span class="al">![Errors by income group and school type for each count forecast.](figures/equity_errors.png)</span></span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a><span class="fu">### Where would a combined review list concentrate?</span></span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>For a separate allocation check we apply 5/3/1 to the three predictions in each test year. We keep 91 streets per year before site exclusions, yielding 273 flags over three years. Here we ask whether a flagged street-year had a reported pedestrian **or** KSI crash. A speeding-only year counts as a false alarm under this definition even if it warranted a visit. The false-alarm rate divides false alarms by all street-years in the group without either event.</span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a><span class="in">```{r screen}</span></span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>screen <span class="sc">%&gt;%</span> <span class="fu">filter</span>(dimension <span class="sc">==</span> <span class="st">"income_group"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Group =</span> group, <span class="at">Baseline =</span> <span class="fu">pct</span>(share_of_streets),</span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a>            <span class="at">Flags =</span> <span class="fu">paste0</span>(flagged, <span class="st">" ("</span>, <span class="fu">pct</span>(share_of_flags), <span class="st">")"</span>),</span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a>            <span class="at">Found =</span> <span class="fu">paste0</span>(found, <span class="st">"/"</span>, positive),</span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">False-alarm rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">pct</span>(false_alarm_rate)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Combined review flags by tract income, 2023 to 2025"</span>)</span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>Low-income tracts accounted for 42.6% of street-years and 51.6% of flags. Their false-alarm rate was 4.6%, compared with 1.6% in high-income tracts. The 50.3% shown in the presentation answers a different question about the 2026 top 10%. The combined historical screen also found 19 of 188 affected district K–8 street-years versus 32 of 102 at district high schools.</span>
+<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a><span class="al">![Distribution of the combined priority screen.](figures/equity_screen.png)</span></span>
+<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>**Who benefits and who pays?** Earlier visits can bring crossing improvements to busy streets. Unnecessary visits consume staff time and may displace quieter schools. If reviews lead to enforcement, drivers may bear financial costs. We cannot identify who pays fines from the income of the surrounding tract. Before escalating to enforcement, compare school referrals with model misses, check observed speeds and consider street design changes.</span>
+<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>We grouped 2019–2023 ACS median household income by thirds across Philadelphia tracts. Fifteen campuses used the nearest tract with an estimate. At 279 of 456 campuses, the 90% interval crossed a group boundary. Restricting the <span class="co">[</span><span class="ot">analysis</span><span class="co">](outputs/tables/equity_screen_by_group.csv)</span> to more certain assignments still shows a higher share of flags in low-income areas (61.7%) than their share of eligible street-years (48.8%).</span>
+<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a><span class="fu">## Limitations and safeguards</span></span>
+<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>Single-year crash counts are noisy. Reported crashes miss near misses and may reflect changes in reporting. Street units can share intersection crashes. School-hour dates approximate individual schedules. Road attributes are snapshots, and camera start dates are unavailable. Our 2023–2025 test years informed model development, so future years are needed to confirm performance independently.</span>
+<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>Publish the model and its annual results. Check school schedules, legal eligibility, crossing demand, recent interventions, and the income mix of reviewed locations before making deployment decisions. Record intervention start and end dates because they can affect future crash histories.</span>
+<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a><span class="fu">## Team contributions</span></span>
+<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a>All four team members helped develop the project idea, define the research question, and design the school street review approach.</span>
+<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Member <span class="pp">|</span> Contribution <span class="pp">|</span></span>
+<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Oscar Luo <span class="pp">|</span> Compared site selection strategies using six years of crash data, assessed forecast calibration, drafted the Quarto report, and created the presentation slides. <span class="pp">|</span></span>
+<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Chenyan Zhao <span class="pp">|</span> Refined the school-hour crash models, evaluated their performance, and organized the project repository. <span class="pp">|</span></span>
+<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Xuanyu Zhou <span class="pp">|</span> Set up the repository, prepared the crash and school street data, and developed the initial prediction models. <span class="pp">|</span></span>
+<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Terry Xu <span class="pp">|</span> Organized the project repository and revised the Quarto report to clarify camera eligibility and equity findings. <span class="pp">|</span></span>
+<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproducibility {.unnumbered}</span></span>
+<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a>Run <span class="in">`Rscript scripts/run_review.R`</span> from the repository root to rebuild the model outputs and figures from committed processed data. Run <span class="in">`quarto render`</span> to regenerate this report in <span class="in">`docs/`</span>. A full raw-data rebuild uses <span class="in">`Rscript scripts/run_all.R`</span> and a Census API key for step 06.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

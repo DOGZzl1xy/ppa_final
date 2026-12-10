@@ -35,9 +35,9 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 | Executive summary a city official can read in two minutes, starting with what changes | Done in `index.qmd` | README top section; Methods sections 1-2 and 8 |
 | Exploratory analysis and data cleaning decisions | Done in `index.qmd` | Methods sections 3-4; `figures/crash_trends.png`, `unit_definition.png`; `outcome_sparsity.csv` |
 | Full reproducible model-building process, including models tried and dropped | Done in `index.qmd` | `07_model.R`, `09_models_tried.R`; report section 2 |
-| Who wins and who loses, backed by error analysis | Done in `index.qmd` | Report section 5; `equity_*.csv` and figures |
-| Limitations and safeguards | Done in `index.qmd` | Report section 6 |
-| Statement of each member's contribution | All four entries included | Report section 7 |
+| Who wins and who loses, backed by error analysis | Done in `index.qmd` | Report section 6; `equity_*.csv` and figures |
+| Limitations and safeguards | Done in `index.qmd` | Report section 7 |
+| Statement of each member's contribution | All four entries included | Report section 8 |
 
 ## Repository
 
