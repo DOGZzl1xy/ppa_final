@@ -148,10 +148,10 @@ All four team members helped develop the project idea, define the research quest
 
 | Member | Contribution |
 |---|---|
-| Oscar Luo | Drafted the Quarto report and created the presentation slides. |
-| Chenyan Zhao | Refined the school-hour crash models, evaluated their performance, and organized the project repository with Terry. |
+| Oscar Luo | Compared site selection strategies using six years of crash data, assessed forecast calibration, drafted the Quarto report, and created the presentation slides. |
+| Chenyan Zhao | Refined the school-hour crash models, evaluated their performance, and organized the project repository. |
 | Xuanyu Zhou | Set up the repository, prepared the crash and school street data, and developed the initial prediction models. |
-| Terry Xu | Organized the project repository with Chenyan and revised the Quarto report to clarify camera eligibility and equity findings. |
+| Terry Xu | Organized the project repository and revised the Quarto report to clarify camera eligibility and equity findings. |
 
 ## Reproducibility {.unnumbered}
 
