@@ -3,6 +3,8 @@ project:
   output-dir: docs
   render:
     - index.qmd
+  resources:
+    - .nojekyll
 
 website:
   title: "School streets forecast"
