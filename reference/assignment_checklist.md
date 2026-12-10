@@ -34,7 +34,7 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 |---|---|---|
 | Executive summary a city official can read in two minutes, starting with what changes | Done in `index.qmd` | README top section; Methods sections 1-2 and 8 |
 | Exploratory analysis and data cleaning decisions | Done in `index.qmd` | Methods sections 3-4; `figures/crash_trends.png`, `unit_definition.png`; `outcome_sparsity.csv` |
-| Full reproducible model-building process, including models tried and dropped | Done in `index.qmd` | `07_model.R`, `09_models_tried.R`; report section 2 |
+| Full reproducible model-building process, including models tried and dropped | Done in `index.qmd` | `07_model.R`, `09_models_tried.R`; report section 3 |
 | Who wins and who loses, backed by error analysis | Done in `index.qmd` | Report section 6; `equity_*.csv` and figures |
 | Limitations and safeguards | Done in `index.qmd` | Report section 7 |
 | Statement of each member's contribution | All four entries included | Report section 8 |
@@ -52,7 +52,7 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 | Part | Material |
 |---|---|
 | Decision makers, today’s process and where a forecast helps | Methods section 1 |
-| The product: what, at what unit, when | Methods section 2; `outputs/ranking_2026_shortlist.csv` |
+| The product: what, at what unit, when | Report section 1 and `outputs/ranking_2026_all_streets.csv` |
 | What changes next month | Methods section 2 |
 | The evidence | Methods section 8, `outputs/tables/accuracy_by_outcome.csv` and `figures/roc_by_outcome.png` |
 | Who wins, who loses | Methods section 11; `figures/equity_allocation.png`, `equity_errors.png` |

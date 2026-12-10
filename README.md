@@ -1,6 +1,8 @@
-# Which five Philadelphia school streets deserve a closer look in 2026?
+# Which school streets in Philadelphia need attention first?
 
 **MUSA 5080 Final Challenge · Fall 2026**
+
+The [2026 citywide ranking](outputs/ranking_2026_all_streets.csv) helps Philadelphia prioritise traffic safety concerns around 456 school campuses. Each row identifies a school and street, its citywide rank and the three forecasts behind that rank. The [report](docs/index.html#citywide-ranking) lets readers search all 1,826 locations.
 
 We forecast **three school-hour crash counts** for each of Philadelphia's 1,826 campus–street pairs. The models cover pedestrian, speeding-related and fatal or serious-injury (KSI) crashes. We use weekdays from 7 am to before 4 pm, excluding July and August. This approximates school activity. Individual bell schedules, closures and student involvement are unknown.
 
@@ -22,15 +24,15 @@ Each diagnostic screen flags the highest 5% of predictions for one outcome each 
 
 ## How the forecast informs review
 
-After validation, we refit through 2025 and turn the three predicted counts into a [2026 priority list](outputs/ranking_2026_shortlist.csv). The 5/3/1 weights enter only at this step. The shortlist keeps one street per campus and skips overlapping segments on the same street. Sites can return in later years.
+After validation, we refit through 2025. The ranking combines expected KSI, pedestrian and speeding-related counts using 5/3/1 weights. [Alternative citywide ranks](outputs/tables/citywide_ranks_2026.csv) show how changes to those weights, the time window and street length affect the order.
 
-The five places are candidates for review. The current [city ordinance](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) names seven specific school-zone segments and permits up to five active at once. The citywide screen does not confer eligibility or estimate the effect of installing or removing a camera. Verify school travel times, road limits and recent interventions separately.
+As one example, a team considering five locations for speed management could take the first five entries after keeping one street per campus and skipping overlapping segments of the same street. These exclusions apply only to the example. Legal eligibility, recent interventions and street conditions require separate review.
 
 [2026 shortlist](outputs/ranking_2026_shortlist.csv) · [All street forecasts](outputs/ranking_2026_all_streets.csv) · [Methods](reference/methods_and_decisions.md) · [Assignment checklist](reference/assignment_checklist.md)
 
 ## Rebuild from committed data
 
-From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`, `scales` and `ggplot2` installed, run
+From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`, `scales`, `ggplot2`, `knitr` and `jsonlite` installed, run
 
 ```bash
 Rscript scripts/run_review.R

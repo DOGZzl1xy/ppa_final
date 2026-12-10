@@ -1,0 +1,58 @@
+<style>
+#city-ranks .rank-controls {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}
+#city-ranks input {flex:1;min-width:10rem}
+#city-ranks table {font-size:.86rem;min-width:640px;margin-bottom:.3rem}
+#city-ranks th {white-space:nowrap}
+#city-ranks td {vertical-align:middle;font-variant-numeric:tabular-nums}
+#city-ranks td:nth-child(2) {min-width:9rem;max-width:16rem}
+#city-ranks td:last-child {font-weight:700}
+#city-ranks .rank-status {font-size:.87rem;color:#415563}
+@media print {#city-ranks .rank-controls {display:none}}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('city-ranks');
+  const data = JSON.parse(root.querySelector('#rank-data').textContent);
+  const body = root.querySelector('tbody');
+  const controls = document.createElement('div');
+  controls.className = 'rank-controls';
+  controls.innerHTML = '<input class="form-control form-control-sm" type="search" aria-label="Search by school or street" placeholder="Search school or street">' +
+    '<span class="rank-status" role="status"></span>' +
+    '<button type="button" class="btn btn-outline-primary btn-sm">Previous</button>' +
+    '<button type="button" class="btn btn-outline-primary btn-sm">Next</button>';
+  const search = controls.querySelector('input');
+  const [previous, next] = controls.querySelectorAll('button');
+  const status = controls.querySelector('.rank-status');
+  const pageSize = 10;
+  let rows = data, start = 0;
+  function showPage() {
+    body.replaceChildren();
+    for (const row of rows.slice(start, start + pageSize)) {
+      const tr = body.insertRow();
+      row.forEach((v, i) => {
+        const td = tr.insertCell();
+        td.textContent = v;
+        if (i === 0 || i > 2) td.style.textAlign = 'right';
+      });
+    }
+    previous.disabled = start === 0;
+    next.disabled = start + pageSize >= rows.length;
+    status.textContent = rows.length ?
+      (start + 1) + '–' + Math.min(start + pageSize, rows.length) + ' of ' + rows.length.toLocaleString('en-US') :
+      'No matches. Try another name.';
+  }
+  search.addEventListener('input', () => {
+    const words = search.value.toLowerCase().trim().split(/\s+/);
+    rows = data.filter(row => {
+      const label = (row[1] + ' ' + row[2]).toLowerCase();
+      return words.every(word => label.includes(word));
+    });
+    start = 0;
+    showPage();
+  });
+  previous.addEventListener('click', () => { start -= pageSize; showPage(); });
+  next.addEventListener('click', () => { start += pageSize; showPage(); });
+  root.prepend(controls);
+  showPage();
+})();
+</script>

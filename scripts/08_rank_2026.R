@@ -1,8 +1,8 @@
 # 08_rank_2026.R
-# The product: a ranking of school-zone streets by predicted 2026 school-hour score.
+# Citywide ranking of school streets by forecast crash burden, plus a policy example.
 # The model is refitted on every available target year (2016-2025) and predicts
 # 2026 from 2023-2025 history.
-# Main ranking files:
+# Ranking files:
 #   outputs/ranking_2026_all_streets.csv - every street unit, ranked
 #   outputs/ranking_2026_shortlist.csv   - de-duplicated list for the 5 seats:
 #       one street per campus, and no two overlapping zones on the same street
@@ -76,6 +76,15 @@ scenarios <- list(
   per_1000ft = 1000 * pred$p_score / pred$street_ft
 )
 stopifnot(all(pred$street_ft > 0))
+# Compare citywide ranks at full precision, before any campus or overlap exclusions.
+city_ranks <- data.frame(unit_id = pred$unit_id)
+for (key in names(scenarios)) {
+  city_ranks[[key]] <- order(order(-scenarios[[key]], pred$unit_id))
+}
+city_ranks <- arrange(city_ranks, main)
+stopifnot(identical(city_ranks$unit_id, ranking$unit_id))
+write.csv(city_ranks, "outputs/tables/citywide_ranks_2026.csv", row.names = FALSE)
+
 # ---- shortlist: one street per campus; no overlapping zones on the same street
 conflicts <- street_conflicts(units)
 raw_score <- pred$p_score[match(ranking$unit_id, pred$unit_id)]

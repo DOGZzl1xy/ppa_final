@@ -69,6 +69,12 @@ for (o_id in OUTCOMES) {
     }
   }
 }
+city <- get_table("citywide_ranks_2026")
+stopifnot(identical(city$unit_id, all_units$unit_id), identical(city$main, all_units$rank),
+          setequal(setdiff(names(city), "unit_id"), unique(v$scenario)))
+for (scenario in unique(v$scenario)) {
+  stopifnot(identical(sort(city[[scenario]]), seq_len(nrow(all_units))))
+}
 w <- get_table("forecast_windows")
 i <- match(all_units$unit_id, w$unit_id)
 stopifnot(!anyNA(i), all(round(w$school_hours_score[i],2) == all_units$predicted_score))

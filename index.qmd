@@ -1,6 +1,6 @@
 ---
-title: "School street crash forecasts"
-subtitle: "Five locations for Philadelphia’s 2026 school street safety review"
+title: "Which school streets in Philadelphia need attention first?"
+subtitle: "A citywide priority ranking based on 2026 school-hour crash forecasts"
 author:
   - Oscar Luo
   - Chenyan Zhao
@@ -25,20 +25,74 @@ screen <- tab("equity_screen_by_group")
 ranked <- read.csv("outputs/ranking_2026_all_streets.csv")
 source("scripts/_model_spec.R")
 pct <- function(x) sprintf("%.1f%%", 100 * x)
-short <- read.csv("outputs/ranking_2026_shortlist.csv")
 ```
 
 ## Executive summary {.unnumbered}
 
-We recommend that Philadelphia begin its 2026 school safety visits on **Market Street at Freire Charter School**. It has the highest forecast number of pedestrian crashes among the [five recommended locations](#field-visits). Three separate stretches of North Broad Street and one on Vine Street complete the list.
+**Which streets around schools should Philadelphia’s transportation team investigate first?** For 2026, Market Street at Freire Charter School leads the [citywide ranking](#citywide-ranking), followed by North Broad Street at Multi-Cultural Academy and at YES Philly. Six of the first ten locations are on Broad Street.
 
-The choice of street matters even within one campus. We compared 1,826 campus–street pairs across 456 campuses, forecasting pedestrian, speeding-related and fatal or serious-injury (KSI) crashes during school hours. We gave the greatest weight to KSI crashes when setting priorities. Market Street and the North Broad Street locations at Multi-Cultural Academy and YES Philly [remained in the top five](#site-robustness) under every alternative we tested.
+Past reports alone leave many schools tied. Across 456 campuses, 330 had no reported fatal or serious-injury (KSI) crash during school hours in 2021–2025. We use nearby crashes and street conditions alongside each street’s own history to forecast pedestrian, speeding-related and KSI crashes. The resulting ranking covers 1,826 campus–street pairs and shows which type of crash drives each location’s priority.
 
-Use the list to schedule field visits and **keep school referrals open**. In tests covering 2023–2025, most streets that recorded a serious or fatal crash fell outside that year’s highest 5% of KSI predictions. School staff can flag dangerous crossings and near misses that crash records overlook.
+In 2023–2025, a pedestrian crash occurred in 40.3% of cases when a street ranked in the top 5% for pedestrian crashes that year, compared with 8.8% overall. Yet this screen identified only 22.9% of all affected street-years and just 10.5% at district K–8 schools. The city should keep school referrals open alongside the ranking so that reported hazards outside the top group still receive attention.
+
+## From past crashes to next year’s priorities
+
+### Why look beyond a school’s crash history?
+
+Crash reports tell us where people have already been hurt. For prevention, the city also needs to recognise streets where severe crashes have been rare. A five-year KSI count alone gives the same value of zero to 72% of campuses. Some of those streets carry heavy traffic, while others are quiet side streets. Their surroundings help distinguish them.
+
+### Why rank individual streets?
+
+John B. Stetson Middle School borders five named streets. From 2021 through 2025, 14 reported school-hour crashes fell within the study area on East Allegheny Avenue, compared with one on East Westmoreland Street. A single campus total would give staff little guidance about which crossing to examine. In the 2026 citywide ranking, the two streets place 49th and 659th respectively.
+
+![Five streets around Stetson Middle School. The shaded bands show where crashes count toward each street. An intersection crash may appear in more than one band.](figures/unit_definition.png)
+
+### What does the surrounding area add?
+
+We fit three Poisson models, one per crash type, to estimate next year’s reported school-hour counts. In testing, the KSI model’s AUC rose from 0.551 using the street’s own history and year effects to 0.799 when we added broader crash history, local roads and transit activity. The additional context helped distinguish streets that later recorded a KSI crash from those that did not. The [model comparison](#model-comparison) details the alternatives.
+
+### The 2026 citywide ranking {#citywide-ranking}
+
+The table ranks all 1,826 campus–street pairs by expected crash burden during school hours. Search by school or street to see a location’s original citywide rank. When a school name appears at multiple campuses, the number in parentheses identifies the campus.
+
+```{r citywide-table}
+#| results: asis
+city_table <- ranked %>% arrange(rank) %>% group_by(school) %>%
+  mutate(label = if (n_distinct(campus_id) > 1) paste0(school, " (", campus_id, ")") else school) %>%
+  ungroup() %>%
+  transmute(Rank = rank, School = label, Street = street,
+            Pedestrian = sprintf("%.2f", expected_ped_crashes),
+            Speeding = sprintf("%.2f", expected_speeding_crashes),
+            KSI = sprintf("%.2f", expected_ksi_crashes),
+            Points = sprintf("%.2f", predicted_score))
+cat('<div id="city-ranks">\n')
+cat('<div class="table-responsive">', kable(head(city_table, 10), format = "html",
+    align = c("r", "l", "l", "r", "r", "r", "r"), escape = TRUE,
+    table.attr = 'class="table table-sm table-striped"'), '</div>\n')
+cat('<script type="application/json" id="rank-data">',
+    gsub("<", "\\u003c", jsonlite::toJSON(city_table, dataframe = "values"), fixed = TRUE),
+    '</script>\n')
+cat(readLines("ranking-table.html", warn = FALSE, encoding = "UTF-8"), sep = "\n")
+cat('</div>\n')
+```
+
+[Download the full ranking and three forecasts for all 1,826 locations](outputs/ranking_2026_all_streets.csv)
+
+The three forecast columns show expected annual crash counts. Among the first two locations, Market Street at Freire has the higher pedestrian forecast (1.47 versus 1.03), while North Broad Street at Multi-Cultural Academy has the higher KSI forecast (0.37 versus 0.20). City staff can use those differences to decide which questions to bring to each school. They might examine turning conflicts at crossings, measure speeds or ask which routes students avoid.
+
+### How three forecasts become one ranking
+
+We refit the three models on 2016–2025, using 2025 for the most recent year and 2023–2025 for the three-year history. We then assign each location priority points using the unrounded forecasts.
+
+**Priority points = 5 × expected KSI crashes + 3 × expected pedestrian crashes + expected speeding-related crashes.**
+
+The weights follow Philadelphia’s [school zone methods memo](reference/city_ASE_school_zones_memo_2025-03.pdf) and give the most priority to severe injuries and deaths. They express a judgment about which harms deserve attention. We fit and evaluate each forecast separately. The combined score orders locations and has no interpretation as a crash count or an estimate of lives saved.
+
+Six of the top ten locations are on Broad Street, but a single road name covers many different school environments. To understand how attention would be distributed citywide, we also examine the [top 183 locations by road type, school type and neighbourhood income](#priority-distribution).
 
 ## Data and unit of analysis
 
-A campus can face several streets with very different traffic conditions. To choose where to send a field team, we treat each named street along a campus as a separate location. We call one year of observations at that location a **street-year**. The same street name can appear at several campuses.
+Our unit of analysis is one named street along one campus in one calendar year, which we call a **street-year**. A street passing several campuses has a separate observation at each. We distinguish crashes involving pedestrians, crashes that police identify as speeding-related and crashes in which someone was killed or seriously injured (KSI).
 
 ### Cleaning the crash records
 
@@ -78,12 +132,10 @@ Citywide school-hour reports fell from 2,501 in 2019 to 1,916 in 2020 and 1,457 
 
 1. **Identify campuses.** We removed pre-K/kindergarten-only entries, virtual schools and records without school type. The remaining 482 of 490 school records shared 457 distinct parcel geometries. Combining co-located schools prevents a shared entrance from receiving multiple nominations solely because several schools use it.
 2. **Identify fronting streets.** We kept arterial, collector and local roads (classes 2–5) whose centerlines passed within 100 ft of the parcel. This allows for wide roads. For eight set-back campuses we looked for the address street within 600 ft, then used the nearest road if no match existed. One campus lacked a usable corridor, leaving 456.
-3. **Define exposure.** We clipped those named streets to an 800 ft buffer around the parcel, combining segments by campus and street name. A crash within 50 ft of a clipped centerline counted for that unit. The 800 ft rule defines a study area. Parcel width and parallel lanes can make total centerline length exceed 1,600 ft. Actual school-zone boundaries require separate review.
+3. **Define exposure.** We clipped those named streets to an 800 ft buffer around the parcel, combining segments by campus and street name. A crash within 50 ft of a clipped centerline counted for that unit. The 800 ft rule defines a study area. Parcel width and parallel lanes can make total centerline length exceed 1,600 ft. The resulting lengths describe the roads included in the analysis.
 4. **Keep zero years.** We created a row for every pair in every year, including years with no matching reports. This gives 1,826 × 13 = 23,738 street-years. The first three years supply history for the first forecast in 2016. Omitting zero years would overstate the frequency of crashes.
 
-![The dotted boundary identifies fronting streets. The dashed boundary limits their extent. Shaded bands show where crashes are counted.](figures/unit_definition.png)
-
-**What a count represents.** The pedestrian flag records involvement, the speeding-related flag reflects the officer’s assessment, and KSI denotes a crash with at least one fatality or serious injury. One collision can meet multiple definitions or fall near two intersecting streets. Adding counts across categories or street units can therefore count the same collision twice.
+**Interpreting the counts.** One collision can involve a pedestrian and a serious injury, or fall within the counting areas of two intersecting streets. Summing the forecasts across categories or locations can therefore count a collision more than once. A busier road may have more crashes simply because more people use it. We lack complete traffic and pedestrian volumes, so these estimates describe expected crash counts rather than risk per trip.
 
 **Other data joins.** We matched speed limits by segment ID. Unmatched segments receive no high-speed flag, which can understate posted speeds. We counted signals within 50 ft and summed fall 2019 weekday SEPTA boardings and alightings at stops within 100 ft. Streets without matching stops receive zero bus activity. The [methods notes](reference/methods_and_decisions.md) describe the source files and spatial assumptions.
 
@@ -103,7 +155,7 @@ The log link keeps expected counts positive. Each outcome has its own coefficien
 | Road and transit | Log street length, road class, whether at least half the length is posted at 30 mph or above, signal count and bus activity. |
 | Time | A separate intercept adjustment for each training year captures common shifts across the city. |
 
-We use log(1 + count) for crash histories and bus activity so zero remains valid and large values have less influence. Length has a fitted coefficient because the target is total crashes on the frontage. A fixed exposure offset would assume counts rise in direct proportion to length. Income, school type and camera status play no role in fitting.
+We use log(1 + count) for crash histories and bus activity so zero remains valid and large values have less influence. Length has a fitted coefficient because the target is total crashes on the frontage. A fixed exposure offset would assume counts rise in direct proportion to length. We reserve income and school type for examining how errors vary across groups.
 
 <details>
 <summary>View the three model formulas in R</summary>
@@ -146,9 +198,9 @@ bind_rows(lapply(OUTCOMES, function(o) {
 
 The fitted zero shares are within half a percentage point of the observed shares. Pearson dispersion divides the sum of squared Pearson residuals by residual degrees of freedom. Values near one suggest that conditional variation is broadly in line with Poisson expectations. We found little aggregate evidence of excess zeros or strong overdispersion to motivate a separate zero process or negative binomial fit. These checks can hide local errors, so we also examined later years and subgroups.
 
-### Models tried and why we kept the school-hour model
+### Models tried and why we kept the school-hour model {#model-comparison}
 
-We chose the school-hour model because it estimates the counts that matter for school visits and ranks locations about as well as more complex alternatives. The table compares how often each method ranks a street-year with a crash above one without, as measured by the area under the ROC curve (AUC). The [full comparison](outputs/tables/models_tried.csv) includes count errors for models with the same target.
+We chose the school-hour model because it estimates crashes during the hours when schools are typically active and ranks streets about as well as more complex alternatives. The table compares how often each method ranks a street-year with a crash above one without, as measured by the area under the ROC curve (AUC). The [full comparison](outputs/tables/models_tried.csv) includes count errors for models with the same target.
 
 ```{r tried}
 tried %>% select(model, outcome, AUC) %>%
@@ -166,13 +218,13 @@ tried %>% select(model, outcome, AUC) %>%
 
 **A two-stage model offered little improvement (G).** We estimated the probability of any crash and multiplied it by the expected count among positive cases. This required six fits instead of three. Pedestrian AUC rose from 0.801 to 0.803 and MAE fell from 0.154 to 0.152. The AUC change was below 0.003 for every outcome, so we kept the simpler model.
 
-**The time window and street unit determine what a field team learns (H, I).** The all-hours model ranked school-hour KSI events slightly better (0.810 versus 0.799), but its predicted counts include nights and weekends. A [campus-level alternative](outputs/tables/models_tried_campus_unit.csv) pooled all frontages into 1,368 campus-years. Neither alternative gives the team a school-hour count for a particular street.
+**The time window and street unit determine what schools can learn (H, I).** The all-hours model ranked school-hour KSI events slightly better (0.810 versus 0.799), but its predicted counts include nights and weekends. A [campus-level alternative](outputs/tables/models_tried_campus_unit.csv) pooled all frontages into 1,368 campus-years. Schools need both pieces of information to connect a forecast to a particular route during the school day.
 
 ## Validation
 
-### Count accuracy and ranking
+### Count accuracy and ranking by crash type
 
-We evaluated 5,478 street-years in 2023–2025. These years also informed our model choice, so an independent assessment will require a later year. MAE measures the average size of a count error, while RMSE gives extra weight to large errors. We omit percentage errors because most observed counts are zero.
+We evaluated the three crash forecasts separately over 5,478 street-years in 2023–2025. The following measures describe each forecast, before any weighting. These years also informed our model choice, so an independent assessment will require a later year. MAE measures the average size of a count error, while RMSE gives extra weight to large errors. We omit percentage errors because most observed counts are zero.
 
 ```{r accuracy}
 acc %>%
@@ -186,9 +238,9 @@ Average predictions were close to observed counts across the full test period. T
 
 ![ROC curves for the three predicted crash counts.](figures/roc_by_outcome.png)
 
-### How many affected streets would a review miss?
+### How often do crashes occur outside the highest forecasts?
 
-To see what a limited review could detect, we took the 91 highest predictions each year (5% of 1,826 locations) **separately for each crash type**. Each row below therefore represents a different list. “Found” counts selected street-years with at least one crash of that type. “Missed” counts those outside the list. The [full results](outputs/tables/confusion_by_outcome.csv) also include a 1% threshold.
+We used the highest 5% of forecasts as a diagnostic threshold to test how concentrated events were. This selects 91 of 1,826 locations each year **separately for each crash type**. Each row below therefore represents a different list. “Found” counts selected street-years with at least one crash of that type. “Missed” counts those outside the list. The [full results](outputs/tables/confusion_by_outcome.csv) also include a 1% threshold.
 
 ```{r confusion}
 cm %>% filter(share_flagged == .05) %>%
@@ -200,7 +252,7 @@ cm %>% filter(share_flagged == .05) %>%
 
 **How often did a selected location have a crash?** Of the 273 street-years selected by the pedestrian model, 110 had a reported pedestrian crash. That is 40.3% (precision), compared with 8.8% across all 5,478 street-years.
 
-**How many affected locations did the list capture?** Those same 110 cases account for 22.9% of the 481 street-years with a pedestrian crash (sensitivity). The list concentrated attention where crashes were more frequent, yet missed 371 affected street-years. The five visits proposed for 2026 use a different, combined ranking, so their coverage remains unknown.
+**How many affected locations did the list capture?** Those same 110 cases account for 22.9% of the 481 street-years with a pedestrian crash (sensitivity). The list concentrated attention where crashes were more frequent, yet missed 371 affected street-years. These rates refer to the pedestrian model alone and cannot be applied to the combined 2026 ranking. A low forecast alone cannot establish that a walking route is safe.
 
 ### Geographic validation
 
@@ -219,41 +271,11 @@ cv %>% filter(setting == "spatial_cv") %>%
   kable(caption = "Spatial validation and residual clustering")
 ```
 
-## The 2026 review list
-
-### How predictions become priorities
-
-To plan five visits, the city needs a single list that reflects all three types of harm. We refit the models on 2016–2025 and used the latest available year effect (2025). The one-year history covers 2025 and the three-year history covers 2023–2025. We applied the following rule to the unrounded 2026 forecasts.
-
-**Priority points = 5 × KSI + 3 × pedestrian + 1 × speeding-related.**
-
-We adopted the weights from the city’s [school zone methods memo](reference/city_ASE_school_zones_memo_2025-03.pdf) to give the greatest priority to crashes involving death or serious injury. The weights enter only after model validation. Each score represents a relative priority for a visit. It cannot be read as a crash count or an estimate of lives saved.
-
-### Five locations for field review {#field-visits}
-
-Starting with the highest score, we kept one street per campus and skipped overlapping stretches of the same named street. This allows distinct stretches of North Broad Street to appear together. A previous selection can qualify again in a later year.
-
-```{r shortlist}
-short %>% head(5) %>%
-  transmute(School = school, Street = street, Pedestrian = expected_ped_crashes,
-            Speeding = expected_speeding_crashes, KSI = expected_ksi_crashes,
-            Points = predicted_score) %>%
-  kable(digits = 2, caption = "Expected school-hour crashes in 2026 and priority points, in rank order")
-```
-
-We calculated priority points before rounding the displayed counts. Market Street ranks first because its pedestrian forecast outweighs the higher KSI forecast at Multi-Cultural Academy.
-
-**Where to begin at Freire Charter School.** The model predicts 1.47 pedestrian crashes on Market Street during school hours in 2026, compared with 0.63 on South 11th Street and 0.06 on Ludlow Street at the same campus. A campus total would hide this difference. Market Street recorded seven pedestrian crashes during school hours in 2023–2025, even though it recorded no KSI crashes. A first visit could focus on where pedestrians cross and how turning vehicles interact with them at arrival and dismissal.
-
-**What to check on North Broad Street.** The [full ranking](outputs/ranking_2026_all_streets.csv) flags all three North Broad Street locations as overlapping an existing camera corridor in the city’s data. The field team should verify current coverage and timing before interpreting the forecasts or proposing additional measures. A corridor label alone says nothing about the effect of enforcement. Any installation would also require a separate eligibility check under [Philadelphia Code §12-3403](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383).
-
 ## Robustness and sensitivity analysis {#robustness}
 
-We tested two kinds of changes. First we changed how often the models were fitted and measured the resulting forecast errors. Then we changed the way the city chooses locations and checked which streets stayed on the list.
+### Model robustness across years {#model-robustness}
 
-### Model robustness {#model-robustness}
-
-We compared the fixed 2016–2022 fits with models refitted each year using data through the preceding December. Both approaches refresh the crash histories. They share the same 2023 fit, so the table focuses on 2024 and 2025. We evaluate each crash type separately, before applying any policy weights.
+We compared the fixed 2016–2022 fits with models refitted each year using data through the preceding December. Both approaches refresh the crash histories. They share the same 2023 fit, so the table focuses on 2024 and 2025. We evaluate each crash type separately.
 
 ```{r robustness-model}
 annual <- tab("annual_validation")
@@ -270,53 +292,38 @@ changes %>%
 
 Annual refitting changed AUC by less than 0.005 and MAE by less than 0.003 crashes per street-year in every comparison. **Performance varied more across years.** For speeding-related crashes, fixed-model AUC fell from 0.854 in 2023 to 0.741 in 2025. Both approaches underpredicted 2025 KSI counts. The fixed model predicted 0.021 per street-year and the refit predicted 0.017, against 0.028 observed. The city should check average counts as well as ranking performance each year.
 
+### Sensitivity to training years and geography
+
 Two additional checks support the ranking. Excluding 2020–2021 training outcomes changed each pooled AUC by less than 0.008, although some predictors still included crash history from those years. Across the three models, pooled AUCs for held-out council districts ranged from 0.793 to 0.804. See the [annual results](outputs/tables/annual_validation.csv) and [district results](outputs/tables/spatial_cv_by_council_district.csv).
 
-### Site selection robustness {#site-robustness}
+### How stable is the citywide ranking? {#ranking-robustness}
 
-We measured how many campus–street pairs each alternative shared with the 2026 list at three review capacities. The first three alternatives change only the weights, shown in KSI, pedestrian and speeding-related order. The last two change the measure of priority or the forecast window. We applied the same campus and overlap rules to every list.
+We ranked all 1,826 locations again under five alternatives. The table counts how many locations stayed in the top group at each cutoff. The first three alternatives change the weights in KSI, pedestrian and speeding-related order. The last two change how we account for length or when we count crashes. All locations remain eligible in every comparison.
 
-```{r robustness-sites}
+```{r citywide-overlap}
 scenarios <- c(equal = "Equal weights (1/1/1)", severity = "More weight on KSI (10/3/1)",
                speeding = "More weight on speeding (5/3/3)",
                per_1000ft = "Points per 1,000 ft", all_hours = "All-hours forecasts")
-tab("forecast_overlap") %>%
-  filter(scenario %in% names(scenarios)) %>%
-  arrange(match(scenario, names(scenarios)), top_k) %>%
-  transmute(Alternative = unname(scenarios[scenario]), top_k,
-            shared = paste0(shared_streets, "/", top_k)) %>%
-  pivot_wider(names_from = top_k, names_prefix = "Top ", values_from = shared) %>%
-  kable(caption = "Campus-street pairs shared with the original list at each review capacity")
-```
-
-Each alternative retained at least four of the original five sites. **Three appeared in every top five** — Freire Charter School on Market Street, Multi-Cultural Academy on North Broad Street and YES Philly on North Broad Street. Membership can stay the same even when visit order changes. Giving speeding more weight moved Multi-Cultural Academy ahead of Freire Charter School.
-
-Road length mattered more when we expanded the list to ten visits. Ranking by points per 1,000 ft kept only five of the original ten locations. A team planning additional visits should decide whether to prioritise the total number of expected crashes or their concentration along a street. See the [scenario rankings](outputs/tables/forecast_scenarios.csv) and [overlap counts](outputs/tables/forecast_overlap.csv).
-
-## Who gains and who loses
-
-### Which communities appear near the top in 2026?
-
-Five visits alone tell us little about how the city might distribute attention across neighbourhoods. To examine the broader pattern, we looked at the top 10% of the 2026 ranking, or 183 of 1,826 campus–street pairs, before applying the one-street-per-campus and overlap rules. A campus can appear several times. The categories below overlap.
-
-```{r distribution}
-top10 <- ranked %>% arrange(rank) %>% slice_head(n = round(nrow(ranked) * .10))
-mix <- function(x) {
-  c(sum(x$income_group == "Low income"), sum(x$school_type == "District K-8"),
-    sum(x$school_type == "District high"), sum(x$street_class == 2))
+city_ranks <- tab("citywide_ranks_2026")
+overlap <- function(k) {
+  shared <- colSums(city_ranks[city_ranks$main <= k, names(scenarios)] <= k)
+  paste0(shared, "/", k)
 }
-share <- function(x) paste0(mix(x), " (", pct(mix(x) / nrow(x)), ")")
-data.frame(Group = c("Low-income tract", "District K-8", "District high school", "Major arterial"),
-           All = share(ranked), Top = share(top10)) %>%
-  kable(col.names = c("Characteristic", "All 1,826 units", "Highest 183"),
-        caption = "Composition of the 2026 ranking before site selection")
+data.frame(Alternative = unname(scenarios), Five = overlap(5), Ten = overlap(10),
+           Twenty = overlap(20), Decile = overlap(183)) %>%
+  kable(col.names = c("Alternative", "Top 5", "Top 10", "Top 20", "Top 10%"),
+        caption = "Locations shared with the original citywide ranking, before any site exclusions")
 ```
 
-Major arterials make up 10.8% of all locations and 65.6% of the top 183. Low-income tracts also account for a larger share of the top group (50.3%) than of all locations (42.6%). District K–8 schools show the opposite pattern. They account for 40.4% of locations but only 26.2% of the top group. To see whether this gap might leave hazards unaddressed, we examined historical errors.
+Changing only the weights kept all ten leading locations in the top ten, although their order changed. Doubling the KSI weight moved Multi-Cultural Academy ahead of Freire. Ranking by points per 1,000 ft retained six of the top ten. Total expected harm and its concentration along a road answer different questions. The citywide ranking prioritises the total expected burden at each location. [Compare ranks for all six scenarios](outputs/tables/citywide_ranks_2026.csv).
 
-### Which schools did the pedestrian model miss?
+## Who benefits and who might be overlooked?
 
-For 2023–2025, we returned to the separate forecasts for each crash type. We selected the highest 5% citywide each year before breaking down the results by group. This gives every group the same cutoff for a given outcome and year. The table focuses on pedestrian crashes. The [full error table](outputs/tables/equity_errors_by_group.csv) covers all three outcomes.
+### Errors by school type and neighbourhood income
+
+We grouped campuses by school type and by the median household income of their surrounding census tract. Income groups follow the lower, middle and upper thirds of Philadelphia tracts in the 2019–2023 American Community Survey. Fifteen campuses used the nearest tract with an estimate. At 279 of 456 campuses, the 90% interval crossed a group boundary, so the income comparisons carry uncertainty.
+
+For each crash type in 2023–2025, we applied the citywide 5% threshold before breaking down results by group. This gives every group the same cutoff for a given outcome and year. The table focuses on pedestrian crashes. The [full error table](outputs/tables/equity_errors_by_group.csv) covers all three outcomes.
 
 ```{r subgroup}
 equity %>% filter(outcome == "ped", dimension %in% c("income_group", "school_type"),
@@ -332,9 +339,28 @@ The pedestrian model also ranked street-years less accurately in low-income trac
 
 ![Errors by income group and school type for each count forecast.](figures/equity_errors.png)
 
-### Where would a combined review list concentrate?
+### Which locations would receive more attention? {#priority-distribution}
 
-We then combined the three forecasts using 5/3/1 and selected the highest 5% each year before removing overlapping sites. This produces one historical list of 91 locations per year, or 273 selections across 2023–2025. We used a common outcome for this check, counting street-years with a pedestrian crash or a KSI crash.
+We examined the top 10% of the citywide ranking in 2026, covering 183 of 1,826 locations. A campus can appear several times, and the categories below overlap.
+
+```{r distribution}
+top10 <- ranked %>% arrange(rank) %>% slice_head(n = round(nrow(ranked) * .10))
+mix <- function(x) {
+  c(sum(x$income_group == "Low income"), sum(x$school_type == "District K-8"),
+    sum(x$school_type == "District high"), sum(x$street_class == 2))
+}
+share <- function(x) paste0(mix(x), " (", pct(mix(x) / nrow(x)), ")")
+data.frame(Group = c("Low-income tract", "District K-8", "District high school", "Major arterial"),
+           All = share(ranked), Top = share(top10)) %>%
+  kable(col.names = c("Characteristic", "All 1,826 units", "Highest 183"),
+        caption = "Composition of the 2026 ranking before site selection")
+```
+
+Major arterials make up 10.8% of all locations and 65.6% of the top 183. Low-income tracts also account for a larger share of the top group (50.3%) than of all locations (42.6%). District K–8 schools show the opposite pattern. They account for 40.4% of locations but only 26.2% of the top group. This pattern warrants attention given the higher share of missed pedestrian events at district K–8 schools.
+
+### Where would the ranking have concentrated attention in earlier years?
+
+For a separate historical check, we combined the three forecasts using 5/3/1 and selected the highest 5% each year across the full set of locations. This produces one historical list of 91 locations per year, or 273 selections across 2023–2025. We used a common outcome for this check, counting street-years with a pedestrian crash or a KSI crash.
 
 ```{r screen}
 screen %>% filter(dimension == "income_group") %>%
@@ -349,17 +375,30 @@ Low-income tracts accounted for 42.6% of street-years and 51.6% of selections. A
 
 ![Distribution of the combined priority screen.](figures/equity_screen.png)
 
-**Costs and benefits.** More visits could bring earlier crossing improvements to busy streets. They also use staff time that could go to overlooked schools. If visits lead to enforcement, drivers may face fines. Tract income describes the area around a school and cannot identify who would pay those fines.
+**Costs and benefits.** More visits could bring earlier crossing improvements to busy streets. They also use staff time that could go to overlooked schools. A neighbourhood can receive more attention while individual schools in that neighbourhood still face overlooked hazards.
 
-We grouped 2019–2023 ACS median household income by thirds across Philadelphia tracts. Fifteen campuses used the nearest tract with an estimate. At 279 of 456 campuses, the 90% interval crossed a group boundary. Restricting the [analysis](outputs/tables/equity_screen_by_group.csv) to more certain assignments still shows a higher share of flags in low-income areas (61.7%) than their share of eligible street-years (48.8%).
+Restricting the [analysis](outputs/tables/equity_screen_by_group.csv) to campuses with more certain income assignments still shows a higher share of flags in low-income areas (61.7%) than their share of eligible street-years (48.8%).
 
-## Limitations and safeguards
+## How the city can use the ranking
 
-The forecasts describe reported crashes under the conditions captured in the data. They cannot establish how many crashes a camera, crossing upgrade or other intervention would prevent. Three steps can help the city use the ranking responsibly.
+### Limitations and safeguards
 
-1. **Before a visit**, ask staff about bell schedules, near misses and crossings used by students. Compare referrals with the shortlist to identify overlooked schools.
-2. **On site**, observe crossing demand, turning conflicts and speeds. Record existing measures and their start and end dates. Those dates are missing from the current analysis, and interventions can change the crash history used in later forecasts.
-3. **After each year**, compare the saved forecasts with new reports before refitting. Publish count errors, missed events by school type and the distribution of visits by neighbourhood. This gives the city an independent check on the model and a record of how it acted on the results.
+The city can begin with the highest-ranked streets, ask staff which crossings students use and compare reported problems with the three forecasts. A school with few recorded crashes may still have difficult crossings. Families may avoid a road they find dangerous, and police records omit near misses. Schools should keep a channel open for concerns along routes with low forecasts. This is particularly important for district K–8 schools, where the pedestrian model missed almost nine in ten affected street-years.
+
+We cannot identify the effect of a specific safety measure from these forecasts. Road layouts and transit use change, and we lack complete dates for earlier interventions. Recording what changed and when would help schools interpret future trends. Each year, compare saved predictions with newly reported crashes before refitting and publish errors by school type and neighbourhood.
+
+### School-zone speed management as one policy example {#policy-example}
+
+If a team can investigate five locations for speed management, it could work down the ranking while keeping one street per campus and skipping overlapping stretches of the same street. In 2026 the [resulting shortlist](outputs/ranking_2026_shortlist.csv) has the same first five entries as the full ranking. The lists diverge at ninth place. The city can change its review capacity without refitting the models.
+
+All three North Broad Street locations in the first five overlap an existing camera corridor in the city’s data. Verify current coverage, observed speeds and [legal eligibility](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) before considering enforcement. Tract income cannot tell us which drivers would pay fines. The same forecasts can also guide crossing studies, signal reviews and changes to arrival or dismissal routes.
+
+<details id="site-robustness">
+<summary>Site selection robustness after removing overlapping locations</summary>
+
+For a programme requiring distinct sites, each alternative retained at least four of the first five sites. Three appeared in every top five — Freire Charter School on Market Street, Multi-Cultural Academy on North Broad Street and YES Philly on North Broad Street. After these exclusions the length-adjusted shortlist kept five of the original ten sites, compared with six in the unrestricted citywide comparison. [Shortlist scenarios](outputs/tables/forecast_scenarios.csv) · [Shortlist overlap](outputs/tables/forecast_overlap.csv)
+
+</details>
 
 ## Team contributions
 
@@ -374,4 +413,4 @@ All four team members helped develop the project idea, define the research quest
 
 ## Reproducibility {.unnumbered}
 
-Run `Rscript scripts/run_review.R` from the repository root to rebuild the model outputs and figures from committed processed data. Run `quarto render` to regenerate this report in `docs/`. A full raw-data rebuild uses `Rscript scripts/run_all.R` and a Census API key for step 06.
+Run `Rscript scripts/run_review.R` from the repository root to rebuild the model outputs and figures from committed processed data. Run `quarto render` to regenerate this report in `docs/`. The searchable ranking uses `jsonlite` and the local `ranking-table.html` template. A full raw-data rebuild uses `Rscript scripts/run_all.R` and a Census API key for step 06.

@@ -4,7 +4,7 @@ The supporting CSV files are in `outputs/tables/` unless otherwise indicated.
 
 ## 1. The decision
 
-The proposed annual review lets OTIS and partners compare school streets across the city. [Philadelphia Code §12-3403](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) lists seven specific school-zone segments and allows up to five active at once. A high citywide rank calls for review. Expanding eligibility requires separate authorization. The ordinance does not require annual turnover.
+Philadelphia’s transportation team and schools can use the citywide ranking to identify which streets deserve attention first, then examine the separate crash forecasts alongside local concerns. The ranking covers every campus–street pair, regardless of the capacity or eligibility rules of a particular programme.
 
 The [March 2025 methods memo, pp. 1 and 3](city_ASE_school_zones_memo_2025-03.pdf) informs the 5/3/1 weights, 800 ft reach and 50 ft crash distance. The city’s final locations play no role in model validation.
 
@@ -12,9 +12,9 @@ The [March 2025 methods memo, pp. 1 and 3](city_ASE_school_zones_memo_2025-03.pd
 
 The product reports three expected school-hour crash counts per street for next year. After estimation, `08_rank_2026.R` uses **5 × predicted KSI + 3 × predicted pedestrian + predicted speeding-related crashes** to order streets for field review. These policy weights never enter training, model selection or error measurement. Alternative ordering scenarios are saved separately in `forecast_scenarios.csv`.
 
-- Output: `outputs/ranking_2026_shortlist.csv` (one street per campus, no overlapping zones on the same street) and `outputs/ranking_2026_all_streets.csv`.
+- Main output: `outputs/ranking_2026_all_streets.csv` covers all 1,826 locations. `outputs/tables/citywide_ranks_2026.csv` gives each location’s rank under all six scenarios before exclusions.
 - Each row: school, street, predicted score, expected pedestrian / speeding / KSI crashes, the last three years of actual crashes, and labels (city pilot zone, corridor cameras existing or approved, school type, income group, council district).
-- **Annual review.** Refresh the data and flag five sites for field review. Prior sites can return. Check observed speeds, crossing demand, recent interventions and actual school hours before changing any deployment.
+- **Annual review.** Refresh all ranks and compare them with school referrals, observed speeds, crossing demand, recent interventions and actual school hours. As one example, a speed-management team could take five entries from `outputs/ranking_2026_shortlist.csv` after limiting selections to one street per campus and avoiding overlapping stretches of the same road.
 - Compare the [alternative rankings](../outputs/tables/forecast_scenarios.csv) with the [base shortlist](../outputs/ranking_2026_shortlist.csv). The corridor and pilot fields are context labels and never enter the fitted model.
 
 ## 3. Unit of analysis
@@ -138,4 +138,4 @@ The 2026 shortlist is described separately in `equity_shortlist_2026_composition
 
 ## 12. Decision log
 
-Use three school-hour Poisson forecasts. Evaluate their count errors, event discrimination, spatial performance and group differences separately. Apply prioritisation weights only to future forecasts. Refit annually and monitor changes in reporting and interventions.
+Use three school-hour Poisson forecasts. Evaluate their count errors, event discrimination, spatial performance and group differences separately. Use weights for the citywide ranking and the descriptive allocation check. Refit annually and monitor changes in reporting and interventions.
