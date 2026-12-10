@@ -6,7 +6,7 @@ v <- get_table("forecast_scenarios")
 o <- get_table("forecast_overlap")
 all_units <- read.csv("outputs/ranking_2026_all_streets.csv")
 short <- read.csv("outputs/ranking_2026_shortlist.csv")
-stopifnot(nrow(v) == 160, nrow(o) == 24,
+stopifnot(nrow(v) == 120, nrow(o) == 18,
           identical(head(short$unit_id,20), v$unit_id[v$scenario=="main"]),
           !anyDuplicated(short$campus_id), !anyDuplicated(all_units$unit_id),
           identical(short$unit_id, all_units$unit_id[short$rank_all_streets]))
@@ -83,22 +83,9 @@ for (scenario in c("main", "all_hours")) {
   stopifnot(identical(w$unit_id[order(pos)][1:20], v$unit_id[v$scenario == scenario]))
 }
 message("Verified count forecasts, time splits, district coverage, event metrics, group totals and 2026 shortlist.")
-
-# Site replay: the hold-out forecast picks must come from the same predictions as
-# 07_model.R, and every method must obey the campus and street rules.
-rp <- get_table("site_replay"); pk <- get_table("site_replay_picks"); rs <- get_table("site_replay_summary")
-stopifnot(nrow(rp) == 6 * 5 * 3, setequal(rp$year, 2020:2025), nrow(pk) == 6 * 4 * 5,
-          all(rs$points[rs$period == "both"] == rs$points[rs$period == "rolling"] + rs$points[rs$period == "holdout"]))
-f26 <- d %>% group_by(unit_id, year) %>% summarise(f = sum(predicted * W[outcome]), .groups = "drop")
-for (y in 2023:2025) {
-  py <- filter(panel, year == y) %>% left_join(filter(f26, year == y) %>% select(unit_id, f), by = "unit_id")
-  mine <- choose_sites(py, py$f, conflicts, 5)$unit_id
-  theirs <- filter(pk, period == "holdout", method == "forecast", year == y) %>% arrange(position)
-  stopifnot(identical(as.integer(mine), as.integer(theirs$unit_id)),
-            sum(theirs$points) == rp$points[rp$period == "holdout" & rp$method == "forecast" & rp$year == y & rp$sites_per_year == 5])
-}
-for (x in split(pk, list(pk$period, pk$method, pk$year), drop = TRUE)) check_sites(x, 5)
-cams <- read.csv("outputs/camera_candidates_2026.csv")
-for (x in split(cams, cams$list)) { check_sites(x, 10); stopifnot(!is.unsorted(rev(x$both_high_percentile))) }
-stopifnot(!any(cams$corridor_cameras_existing[cams$list == "skip_existing_cameras"]))
-message("Verified the site replay and the 2026 camera candidates.")
+screen <- get_table("equity_screen_by_group")
+income <- screen[screen$dimension == "income_group", ]
+stopifnot(nrow(income) == 3L, sum(income$street_years) == 3L * nrow(all_units),
+          sum(income$flagged) == 3L * round(.05 * nrow(all_units)),
+          all(income$found <= income$positive), all(income$false_alarms <= income$flagged))
+message("Verified the combined priority screen's group totals.")

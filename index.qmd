@@ -1,6 +1,6 @@
 ---
-title: "Next year's school streets"
-subtitle: "A forecast to guide Philadelphia's school-zone speed cameras. MUSA 5080 Final Challenge, Fall 2026"
+title: "School street crash forecasts"
+subtitle: "A citywide screen for Philadelphia school streets"
 author:
   - Oscar Luo
   - Chenyan Zhao
@@ -14,300 +14,143 @@ date: "December 10, 2026"
 library(dplyr)
 library(tidyr)
 library(knitr)
-tab <- function(x) read.csv(file.path("outputs", "tables", paste0(x, ".csv")))
-acc <- tab("accuracy_by_outcome"); cv <- tab("cv_summary"); mi <- tab("morans_i")
-conf <- tab("confusion_by_outcome"); annual <- tab("annual_validation"); spars <- tab("outcome_sparsity")
-tried <- tab("models_tried"); k8 <- tab("models_tried_k8"); campus <- tab("models_tried_campus_unit")
-rs <- tab("site_replay_summary"); rp <- tab("site_replay"); cal <- tab("calibration_score")
-scr <- tab("equity_screen_by_group"); moves <- tab("equity_who_moves"); pays <- tab("equity_screen_context")
-report <- tab("equity_reporting_check")
+tab <- function(name) read.csv(file.path("outputs", "tables", paste0(name, ".csv")))
+acc <- tab("accuracy_by_outcome")
+cm <- tab("confusion_by_outcome")
+cv <- tab("cv_summary")
+mi <- tab("morans_i")
+tried <- tab("models_tried")
+equity <- tab("equity_errors_by_group")
+screen <- tab("equity_screen_by_group")
 short <- read.csv("outputs/ranking_2026_shortlist.csv")
-all26 <- read.csv("outputs/ranking_2026_all_streets.csv")
-cams <- read.csv("outputs/camera_candidates_2026.csv")
-
-pts <- function(period, method, k) rs$points[rs$period == period & rs$method == method & rs$sites_per_year == k]
-gain <- function(period, k, m = "forecast") pts(period, m, k) / pts(period, "history", k) - 1
-pc <- function(x, d = 0) paste0(formatC(100 * x, format = "f", digits = d), "%")
-f3 <- function(x) formatC(x, format = "f", digits = 3)
-f2 <- function(x) formatC(x, format = "f", digits = 2)
-big <- function(x) format(x, big.mark = ",")
-a <- function(o, col = "AUC") acc[[col]][acc$outcome == o]
-sc <- function(m, g, col, d = "income") scr[[col]][scr$method == m & scr$group == g & scr$dimension == d]
-tc <- function(s) gsub("\\b([a-z])", "\\U\\1", tolower(s), perl = TRUE)
-ann <- function(o, y) annual$AUC[annual$fit == "fixed" & annual$outcome == o & annual$year == y]
-cvv <- function(s, o, col = "AUC") cv[[col]][cv$setting == s & cv$outcome == o]
-rep_share <- function(g, p) report$ksi_share_of_reported[report$income_group == g & report$period == p]
 ```
 
 ## Executive summary {.unnumbered}
 
-**What changes if the city adopts this model.** Today OTIS picks school zones for its five speed cameras by counting crashes from the previous five years. We replace that count with a forecast of next year's school-hour crashes on every street that fronts a K-12 school, `r big(nrow(read.csv("outputs/ranking_2026_all_streets.csv")))` streets around 456 campuses. Three things change.
+Philadelphia can use a repeatable data screen to decide which school streets deserve closer safety review. We forecast next year's reported pedestrian, speeding-related, and fatal or serious-injury crashes for 1,826 streets that front schools. The forecast covers weekdays from 7:00 to 15:59, excluding July and August. Each of the three models is evaluated on later years before its predicted counts are used for policy prioritisation.
 
-1. **The list is rebuilt every January and published with its code.** Anyone can check why a street is on it.
-2. **Field review covers the top 18 school streets, not five.** Over 2020 to 2025, the forecast's top 18 streets each year saw `r pc(gain("both", 18))` more school-hour crash points than the top 18 by the five-year count, and its top 91 saw `r pc(gain("both", 91))` more.
-3. **The five cameras go to streets that rank high on both the forecast and the five-year count.** At five sites a year no method is reliably better. Over six years the five-year count caught `r pts("both", "history", 5)` points, the forecast `r pts("both", "forecast", 5)` and the combined rule `r pts("both", "both_high", 5)`. The combined rule sits between the two at five sites and is the best of the three at 18. For 2026 it starts with Freire Charter School on Market Street and a private school at 5612 Greene Street on West Chelten Avenue.
+The city could refresh the ranking annually, review the highest ranked streets, and check actual school schedules, observed speeds, crossings, and recent interventions before making any deployment decision. This citywide list does not establish eligibility for a speed camera. [Philadelphia Code §12-3403](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) currently names specific eligible segments and allows up to five active school zones at once.
 
-**Who gains and who pays.** Low-income tracts hold `r pc(sc("forecast", "Low income", "share_of_streets"))` of school streets and receive `r pc(sc("forecast", "Low income", "share_of_flags"))` of the forecast's flags, because next year's crashes are concentrated there. The same streets carry more false alarms: `r pc(sc("forecast", "Low income", "false_alarm_rate"), 1)` of crash-free low-income streets are flagged, against `r pc(sc("forecast", "High income", "false_alarm_rate"), 1)` of high-income ones. District K-8 schools are missed most; only `r pc(sc("forecast", "District K-8", "caught_rate", "school type"))` of their crash streets are flagged. Section 7 lists the safeguards we recommend.
+The 2023–2025 test gives AUC values close to 0.80 for all three crash types. A narrow screen still misses many street-years with a reported crash. We publish that limitation and examine errors by school type and neighbourhood income.
 
-## Background and the decision
+## Data and unit of analysis
 
-Pennsylvania's Act 38 of 2023 renewed Philadelphia's automated speed enforcement program and lets the city run speed cameras in at most five school zones at a time. A zone is a stretch of street of up to 1,600 feet, and the cameras run only while the school-zone lights flash. OTIS chooses the zones with the Philadelphia Parking Authority, PennDOT, the School District, the Streets Department and the Mayor's Office.
+We combine PennDOT reported crashes for 2013–2025 with Philadelphia school parcels, street centerlines, speed limits, signals, SEPTA ridership, and Census tract data. The crash files are rolling releases. We take each year from one release to avoid duplicate records. Income describes the distribution of results and does not enter the models.
 
-In March 2025 OTIS chose seven pilot zones: Visitation B.V.M. School on East Lehigh Avenue, John B. Stetson Middle School on East Allegheny Avenue, KIPP North Philadelphia Charter School on 16th Street, Widener Memorial School on West Olney Avenue, Northeast High School on Cottman Avenue, High School of the Future on West Girard Avenue and William L. Sayre High School on Walnut Street. Cameras go to five of them first and are expected to move once those sites have been evaluated, so the city will have to choose again. Philadelphia Code §12-3403 currently names the seven segments, so a new list informs the next authorization rather than next month's camera.
+One row represents a campus and one street that fronts it in one year. Streets within 100 feet of a school parcel enter the initial screen, and their reachable portions extend roughly 800 feet from the parcel. Reported crashes within 50 feet of those centerlines are counted. Co-located schools share a campus. The resulting panel contains 1,826 campus–street units.
 
-The [March 2025 OTIS memo](reference/city_ASE_school_zones_memo_2025-03.pdf) describes the current method. For each school, OTIS takes the street segments within about 800 feet, counts crashes within 50 feet of them on weekdays between 7:00 and 15:59 in 2019 to 2023, and scores 5 points for each crash that killed or seriously injured someone (KSI), 3 for each pedestrian crash and 1 for each speeding-related crash. The final seven also reflect manual edits, so the published list cannot be rebuilt from public data. We therefore compare our forecast with the city's formula, applied the same way to our streets, and not with the published list.
+![The street units around one school.](figures/unit_definition.png)
 
-Two things go wrong with a five-year count. It can only react: a street qualifies after enough people have been hurt there. And school-hour crashes are rare, so most of the count is noise. In 2023 to 2025 the 1,826 school streets saw about `r round(spars$crashes_per_year_all_streets[spars$outcome == "s_ksish"])` school-hour KSI crashes a year, and `r pc(spars$share_zero[spars$outcome == "s_ksish"], 1)` of street-years had none.
+The outcomes count reported crashes during the approximate school window. We do not observe school-specific bell schedules or holidays. Crash categories can overlap, and a crash at an intersection may count on more than one street. Police reports omit near misses and unreported incidents. A speeding-related crash reflects the reporting officer's classification.
 
-## Data and exploratory analysis
-
-### Sources
-
-The primary dataset is the city's crash records (OpenDataPhilly and OTIS, PennDOT reports) for 2013 to 2025. We also use school parcels, street centerlines, speed-limit ranges and signalized intersections from OpenDataPhilly, SEPTA's fall 2019 bus-stop ridership, ACS 2019 to 2023 tract estimates (equity analysis only), council districts and neighbourhoods, and the city's October 2025 map of speed-camera corridors and pilot school zones (labels only). Every service URL is in `scripts/01_download_data.R`.
-
-### Cleaning decisions
-
-- **One crash file per year.** The city publishes rolling five-year files with different column names. We take 2013 to 2017 from the Vision Zero file, 2018 from 2018-2022, 2019 and 2020 from 2019-2023 (the 2020-2024 file has no time of day for 95% of 2020 crashes) and 2021 to 2025 from 2021-2025. That leaves 106,698 crashes; 8 with invalid coordinates were dropped.
-- **Schools.** We keep 482 of 490 schools: district, charter, archdiocesan and private. We drop six pre-K or kindergarten-only sites, one virtual school and one record with no name or type. Schools on one parcel form one campus, which gives 456 campuses.
-- **School hours.** Weekdays from 7:00 to 15:59, as in the memo, and we also drop July and August. Crashes with no recorded hour cannot enter this window. There were 594 of them in 2013 and 4 in 2025.
-
-### Unit of analysis
-
-The decision is about a stretch of street, so one row is one campus and one street that fronts it. A street fronts a campus if its centerline passes within 100 feet of the parcel, and we follow it 800 feet out, the same reach the city uses. The median unit is 1,655 feet long, close to the 1,600-foot legal maximum. Eight campuses set back from the street use the street in their address. Crashes count if they fall within 50 feet of the centerline, the memo's tolerance. This gives 1,826 units.
-
-![Stetson Middle School, one of the city's pilot zones, becomes five rows. Most of its school-hour crashes are on E Allegheny Ave.](figures/unit_definition.png){width=70%}
-
-An earlier version used the campus as the unit. It can rank campuses, but it cannot say which street needs the camera, so we dropped it.
-
-### What the outcome measures
-
-The outcome is the number of reported school-hour crashes of each type on a unit in a year: pedestrian, speeding-related and KSI. These are crashes reported to police, not danger. Near misses are absent, "speeding-related" is the reporting officer's judgement, and a street that children avoid because it feels unsafe will show few pedestrian crashes. Reporting also shifts over time. Citywide, KSI counts rose 47% in 2019 with no rise in total crashes, which points to a change in how injuries were classified, and pedestrian crashes fell 36% in 2020 and have not recovered. Total reported crashes fell from 9,129 in 2019 to 5,617 in 2025, and we cannot tell how much of that is fewer crashes and how much is less reporting.
-
-![School-hour crashes across Philadelphia by year.](figures/crash_trends.png)
-
-```{r sparsity}
-spars %>%
-  mutate(window = ifelse(grepl("sh$", outcome), "School hours", "All hours"),
-         type = c(s_ped = "Pedestrian", s_spd = "Speeding-related", s_ksi = "KSI")[sub("sh$", "", outcome)]) %>%
-  transmute(Type = type, Window = window, `Crashes a year, all units` = round(crashes_per_year_all_streets),
-            `Street-years with none` = pc(share_zero, 1)) %>%
-  arrange(Type, Window) %>%
-  kable(caption = "How sparse each outcome is, 2023-2025", align = "llrr")
-```
+![Reported school-hour crashes across Philadelphia over time.](figures/crash_trends.png)
 
 ## Model building
 
-### Model
+Three Poisson regressions predict annual counts of pedestrian, speeding-related, and fatal or serious-injury crashes separately. Each uses the street's own prior school-hour crashes of the same type, prior all-hours crash context around the street and campus, street length and class, posted speed, signals, SEPTA bus activity, and year effects. A target year's crash predictors always come from earlier years. Static road features and 2019 ridership cannot reproduce every historical condition.
 
-The outcomes are counts, so we fit three Poisson regressions, one per crash type. Zeros are common but not more common than a Poisson model expects, and a two-part model (logistic, then Poisson) did no better. Year fixed effects absorb the citywide shifts above. To forecast a year with no estimated effect we reuse the latest one, which moves every street by the same factor and leaves the ranking unchanged. We keep 2020 and 2021: dropping them removes 29% of the training rows and does not help.
-
-The city's 5/3/1 weights enter only after the three counts are predicted. They order streets; they never enter fitting, model choice or the error metrics.
+We fit 2016–2022 and test 2023–2025. The prediction year uses the latest estimated year effect. We retained 2020–2021 in training and tested their removal as a sensitivity check. The [methods notes](reference/methods_and_decisions.md) explain feature construction and remaining limitations.
 
 ```{r formula}
 #| echo: true
-#| code-fold: show
-#| code-summary: "The model, from scripts/_model_spec.R"
 source("scripts/_model_spec.R")
 print(model_formula("ped"), showEnv = FALSE)
 ```
 
-### Predictors
+### Models tried
 
-| Predictor | What it captures | How it is measured |
-|---|---|---|
-| Own history, same type | Persistent risk on this street | School-hour crashes last year and over the last three years, log(1 + x) |
-| All crashes on the street | General traffic exposure; the strongest predictor | All-hours crashes over the last three years, log(1 + x) |
-| Same type on the campus's other streets | Risk around the school as a whole | Last three years, all hours, log(1 + x) |
-| Same type in the ring 800 to 1,600 ft out | Neighbourhood risk, a spatial lag | Last three years, all hours, log(1 + x) |
-| Street length and class | Room for crashes; arterial or local | Feet, logged; centerline class 2 to 5 as a category |
-| Speed limit 30 mph or more | Design speed | At least half of the unit's length |
-| Signalized intersections | Intersection complexity | Count within the 50 ft zone |
-| Bus activity | People on foot | SEPTA fall 2019 weekday boardings and alightings within 100 ft, log(1 + x) |
-| Year | Citywide level shifts | Fixed effect |
-
-Every crash predictor for year *t* uses only years before *t*. Street features and bus ridership are single snapshots applied to all years. We left out PennDOT traffic volumes (not an allowed source), traffic-calming devices (almost none before 2022), crossing guards (no dates, and placed where risk is already high), enrolment (missing for private schools) and the 2025 High Injury Network, which is built from our test years.
-
-### How the model changed
-
-We built the model twice. The first version predicted all-hours crashes, on the argument that school-hour crashes are too sparse to model. The second predicted school-hour crashes directly, with the street's own history counted in school hours and the surrounding context still counted over all hours. On the same school-hour events the two rank streets almost identically (AUC `r f3(tried$AUC[tried$model == "H. All hours" & tried$outcome == "ped"])` against `r f3(a("ped"))` for pedestrian crashes, `r f3(tried$AUC[tried$model == "H. All hours" & tried$outcome == "ksi"])` against `r f3(a("ksi"))` for KSI). We kept the school-hour version because it predicts the hours the cameras run and keeps the city's weights out of the model.
-
-### Models tried and dropped
-
-All variants were trained on 2016 to 2022 and tested on 2023 to 2025.
+The table below records changes to the course model. It compares each outcome separately on the same later years. The campus model uses a different spatial unit and is described in the [model table](outputs/tables/models_tried_campus_unit.csv).
 
 ```{r tried}
-decide <- c(
-  "A" = "Kept",
-  "B" = "Same ranking; kept the year effects for the 2019 and 2020 breaks",
-  "C" = "No gain and 29% fewer rows; kept 2020-2021",
-  "D" = "Much worse: context and road type carry the forecast",
-  "E" = "Slightly worse; kept bus activity",
-  "F" = "KSI and speeding fall; overfits, dropped",
-  "G" = "Changes AUC by less than 0.003 with twice the models; dropped",
-  "H" = "Ranks school-hour events as well; dropped for target fit",
-  "J" = "Same AUC; K-8 detection rises a little (below); not adopted",
-  "K" = "No gain; trains on 2018-2022 only; dropped")
 tried %>%
-  mutate(letter = substr(model, 1, 1)) %>%
-  select(letter, model, outcome, AUC) %>%
-  pivot_wider(names_from = outcome, values_from = AUC) %>%
-  transmute(Model = sub("^[A-K]\\. ", "", model), Pedestrian = f3(ped), Speeding = f3(spd), KSI = f3(ksi),
-            Decision = decide[letter]) %>%
-  kable(caption = "AUC for each school-hour crash type, 2023-2025", align = "lrrrl")
+  select(model, outcome, MAE, RMSE, AUC) %>%
+  mutate(across(c(MAE, RMSE, AUC), ~ round(.x, 3))) %>%
+  kable(caption = "Exploratory model specifications, 2023–2025")
 ```
 
-The ablation in row D is the most useful result for explaining the model. With only the street's own past crashes, the AUC for KSI falls from `r f3(a("ksi"))` to `r f3(tried$AUC[startsWith(tried$model, "D.") & tried$outcome == "ksi"])`. Serious school-hour crashes are too rare on any single street for its own history to say much; the crashes around it and the type of road do the work. Adding school type (row J) left the AUC unchanged and raised the share of district K-8 crash streets caught on a 5% list from `r pc(k8$caught_rate[k8$model == "A. School-hours model" & k8$k8], 1)` to `r pc(k8$caught_rate[k8$model == "J. + school type" & k8$k8], 1)`. We did not adopt it, because it lowered detection elsewhere and the gain is small, but it is the obvious next step if the city wants to weight K-8 schools.
+## Validation
 
-### Reproducing the analysis
-
-From the repository root with R 4.4 or newer:
-
-```bash
-Rscript scripts/run_review.R   # steps 07-13 and all checks from committed data, about 20 seconds, no network
-Rscript scripts/run_all.R      # full rebuild from source downloads; step 06 needs a Census API key
-quarto render                  # this report, into docs/
-```
-
-`scripts/check_review.R` recomputes the error metrics, flags, group totals, the 2026 list and the site replay from the saved predictions and stops if anything disagrees.
-
-## Does it work?
-
-### Accuracy on later years
-
-We trained on 2016 to 2022 and predicted 2023, 2024 and 2025 with the same coefficients: 5,478 street-years for each crash type.
+MAE and RMSE measure errors in crashes per street-year. ROC AUC measures how well the predicted count ranks a street-year with at least one crash of that type above a street-year with none. Most observations are zero, so MAPE would divide by zero and is omitted.
 
 ```{r accuracy}
 acc %>%
-  left_join(conf %>% filter(share_flagged == 0.05) %>% select(outcome, sensitivity, specificity), by = "outcome") %>%
-  mutate(outcome = c(ped = "Pedestrian", spd = "Speeding-related", ksi = "KSI")[outcome]) %>%
-  transmute(Type = outcome, `Observed mean` = f3(mean_actual), `Predicted mean` = f3(mean_predicted),
-            MAE = f3(MAE), RMSE = f3(RMSE), AUC = f3(AUC),
-            `Sensitivity, top 5%` = pc(sensitivity, 1), `Specificity, top 5%` = pc(specificity, 1)) %>%
-  kable(caption = "Out-of-time accuracy per street-year, 2023-2025", align = "lrrrrrrr")
+  transmute(Outcome = outcome, `Observed mean` = round(mean_actual, 3),
+            `Predicted mean` = round(mean_predicted, 3), MAE = round(MAE, 3),
+            RMSE = round(RMSE, 3), AUC = round(AUC, 3)) %>%
+  kable(caption = "Out-of-time test, 5,478 street-years per outcome")
 ```
 
-MAE and RMSE are in crashes per street-year and look small because most street-years have no crash. AUC is the more useful number here: it asks how often a street that had a crash is ranked above one that did not. MAPE is undefined because 91% to 98% of the observed counts are zero. A narrow screen misses most crash streets: flagging the top 5% each year catches about a quarter of them. Errors also move from year to year. For speeding-related crashes the AUC fell from `r f3(ann("spd", 2023))` in 2023 to `r f3(ann("spd", 2025))` in 2025, which is one reason we refit every year.
+![ROC curves for the three predicted crash counts.](figures/roc_by_outcome.png)
 
-::: {layout-ncol=2}
-![ROC curve for each crash type.](figures/roc_by_outcome.png)
+We also flag the 5% of streets with the highest predicted count for each outcome and year. This is a diagnostic threshold, separate from the final five-site policy capacity. The table shows how many positive street-years it finds and misses. The [full confusion table](outputs/tables/confusion_by_outcome.csv) also reports a 1% screen.
 
-![Forecast and observed scores by decile.](figures/calibration.png)
-:::
-
-The forecast is well calibrated on the combined score: in the top decile the mean forecast was `r f2(cal$predicted[cal$decile == 10])` points and the mean observed score `r f2(cal$observed[cal$decile == 10])`.
-
-### Space
-
-We held each of the ten council districts out of fitting in turn. The held-out AUC was `r f3(cvv("spatial_cv", "ped"))` for pedestrian, `r f3(cvv("spatial_cv", "spd"))` for speeding-related and `r f3(cvv("spatial_cv", "ksi"))` for KSI crashes, and the held-out MAE was within about 1% of the in-sample MAE. Moran's I on each street's mean error uses the five nearest streets whose counting zones do not overlap it, because overlapping units share crashes. No crash type shows significant clustering (p = `r f2(mi$p_value[mi$outcome == "ped"])`, `r f2(mi$p_value[mi$outcome == "spd"])` and `r f2(mi$p_value[mi$outcome == "ksi"])`).
-
-![Average observed minus predicted school-hour crashes, 2023-2025.](figures/error_map.png)
-
-### The decision itself
-
-Accuracy across all streets is not the decision. The city picks a handful of streets, so we replayed that choice. Each year every method picks sites under the same rules as the 2026 list, one street per campus and no overlapping zones on one street, and we add up the school-hour points (5 per KSI, 3 per pedestrian, 1 per speeding-related crash) that followed at those sites. We ran the replay twice: on 2020 to 2022, refitting each year on all earlier years, and on the 2023 to 2025 hold-out. Each 2020 to 2022 forecast uses only earlier years, and those years were never used to compare model variants, which makes them a fair second test.
-
-![Points caught as a share of what the year's own crashes would have picked.](figures/site_replay.png)
-
-```{r replay}
-lab <- c(history = "Five-year count (city formula)", forecast = "School-hour forecast",
-         both_high = "Both high", all_hours = "All-hours forecast", hindsight = "Best possible")
-rs %>%
-  mutate(period = factor(period, c("rolling", "holdout", "both"), c("2020-2022", "2023-2025", "Six years")),
-         method = factor(method, names(lab), lab)) %>%
-  select(period, method, sites_per_year, points) %>%
-  pivot_wider(names_from = sites_per_year, values_from = points, names_prefix = "k") %>%
-  arrange(period, method) %>%
-  transmute(Years = as.character(period), Method = as.character(method), `5 sites` = k5, `18 sites` = k18, `91 sites` = k91) %>%
-  kable(caption = "School-hour points at the selected sites", align = "llrrr")
+```{r confusion}
+cm %>% filter(share_flagged == .05) %>%
+  transmute(Outcome = outcome, Found = TP, Missed = FN, `False alarms` = FP,
+            Sensitivity = round(sensitivity, 3), Specificity = round(specificity, 3)) %>%
+  kable(caption = "Diagnostic top 5% screen across 2023–2025")
 ```
 
-Three results matter for the city.
+Holding out one council district at a time tests whether the models transfer to unseen areas. We also calculate Moran's I on mean 2023–2025 residuals using the five nearest non-overlapping street units. None of the three tests detects significant positive clustering at the 5% level. The [annual results](outputs/tables/annual_validation.csv) show variation across years.
 
-- **From about ten sites on, the forecast is better.** Over six years its top 18 caught `r pc(gain("both", 18))` more points than the five-year count and its top 91 caught `r pc(gain("both", 91))` more. In the 2023 to 2025 hold-out the gaps were `r pc(gain("holdout", 18))` and `r pc(gain("holdout", 91))`.
-- **At five sites no method is reliably better.** The five-year count led in 2023 to 2025 (`r pts("holdout", "history", 5)` against `r pts("holdout", "forecast", 5)`), but the forecast led narrowly in 2020 to 2022 (`r pts("rolling", "forecast", 5)` against `r pts("rolling", "history", 5)`). Single years swing by 20 points or more. A few frontages, such as Market Street at Freire Charter and West Chelten Avenue at 5612 Greene Street, have school-hour crashes almost every year, and a count catches those well.
-- **Requiring both lists is a sound rule for the cameras.** It caught `r pts("both", "both_high", 5)` points at five sites over six years, between the other two, and `r pts("both", "both_high", 18)` at 18 sites, the most of any method.
-
-![Points caught at five sites, year by year.](figures/five_sites_by_year.png){width=80%}
-
-## The 2026 lists
-
-We refit the model on 2016 to 2025 and forecast 2026 from 2023 to 2025 history. Both lists keep one street per campus and skip overlapping zones on the same street. Streets that already have corridor speed cameras stay on the lists with a label; whether to skip them is the city's call, and it matters, because three of the forecast's top five are on North Broad Street, which already has them. The forecast also lines up with the city's own choices: `r sum(all26$rank[all26$city_pilot_zone] <= 50)` of the 7 pilot zones rank in its top 50 of `r big(nrow(all26))` streets for 2026, and `r sum(cams$city_pilot_zone[cams$list == "skip_existing_cameras" & cams$position <= 5])` of the 5 camera candidates that skip existing cameras are pilot zones already.
-
-```{r review}
-short %>% head(18) %>%
-  transmute(`#` = shortlist_rank, School = tc(school), Street = tc(street),
-            Forecast = f2(predicted_score), `Five-year points` = five_year_history_score,
-            Type = school_type, Income = income_group,
-            Labels = trimws(paste(ifelse(corridor_cameras_existing, "camera corridor", ""), ifelse(city_pilot_zone, "pilot zone", "")))) %>%
-  kable(caption = "Review list: top 18 by forecast school-hour score for 2026", align = "rllrrlll")
+```{r spatial}
+cv %>% filter(setting == "spatial_cv") %>%
+  select(outcome, MAE, AUC) %>% left_join(mi, by = "outcome") %>%
+  transmute(Outcome = outcome, `Spatial CV MAE` = round(MAE, 3),
+            `Spatial CV AUC` = round(AUC, 3), `Moran's I` = round(morans_I, 3),
+            `Moran p-value` = round(p_value, 3)) %>%
+  kable(caption = "Spatial validation and residual clustering")
 ```
 
-```{r cameras}
-cams %>% filter(position <= 5) %>%
-  transmute(List = ifelse(list == "all_streets", "All streets", "Skip existing cameras"), `#` = position,
-            School = tc(school), Street = tc(street), `Review rank` = review_rank, `Five-year rank` = history_rank,
-            Income = income_group) %>%
-  kable(caption = "Camera candidates: high on both the forecast and the five-year count", align = "lrllrrl")
+## The 2026 review list
+
+We refit the three models through 2025. For the review list, we combine their 2026 predictions as **5 × expected fatal or serious-injury crashes + 3 × expected pedestrian crashes + expected speeding-related crashes**. The weights enter only after estimation and validation. They express a policy priority, not model accuracy. The rule draws on the city's [school zone methods memo](reference/city_ASE_school_zones_memo_2025-03.pdf). The shortlist retains one street per campus and skips overlapping segments on the same named street. Prior sites may return in another year.
+
+```{r shortlist}
+short %>% head(5) %>%
+  transmute(Rank = shortlist_rank, School = school, Street = street,
+            `Predicted priority score` = predicted_score) %>%
+  kable(caption = "Five school streets for field review in 2026")
 ```
 
-## Who wins and who loses
+Changes to weights, street-length standardisation, and the school-hour definition can change the order. The [scenario table](outputs/tables/forecast_overlap.csv) records overlap with the main shortlist. The current camera-corridor and pilot-zone fields are context labels in the [full ranking](outputs/ranking_2026_all_streets.csv), not fitted predictors.
 
-The analysis uses the 2023 to 2025 hold-out and one list, as the city would: the top 5% of streets each year (91 streets). A crash street is one with at least one school-hour pedestrian or KSI crash that year. Income groups are terciles of tract median household income across Philadelphia (cut points $47,819 and $72,821). ACS margins of error are wide, and for 279 of 456 campuses the 90% interval crosses a cut point, so we compare only low and high income. The one special-education campus is left out of school-type comparisons.
+## Who gains and who loses
 
-![Flags, crash streets caught and false alarms by group.](figures/equity_screen.png)
+We first examine each model's count errors by income group and school type. Those errors are calculated for each crash type, without policy weights.
 
-```{r equity}
-groups <- c("Low income", "High income", "District K-8", "District high", "Charter", "Private / parochial")
-scr %>% filter(dimension %in% c("income", "school type"), group %in% groups) %>%
-  mutate(method = factor(method, c("forecast", "both_high", "history"), c("Forecast", "Both high", "Five-year count")),
-         group = factor(group, groups)) %>%
-  arrange(group, method) %>%
-  transmute(Group = as.character(group), List = as.character(method), `Share of streets` = pc(share_of_streets),
-            `Share of flags` = pc(share_of_flags), `Crash streets caught` = pc(caught_rate),
-            `Crash-free streets flagged` = pc(false_alarm_rate, 1)) %>%
-  kable(caption = "One citywide list, 2023-2025", align = "llrrrr")
+![Errors by income group and school type for each count forecast.](figures/equity_errors.png)
+
+The policy also produces one combined list. For a descriptive check, we apply the priority weights to the three test-period forecasts and flag the highest 5% of streets each year. This shows where a single review list would concentrate. A positive street-year in this check has a reported pedestrian or fatal or serious-injury crash. It does not estimate the effect of a speed camera.
+
+```{r screen}
+screen %>% filter(dimension == "income_group", group != "Middle income") %>%
+  transmute(Group = group, `Share of all streets` = round(share_of_streets, 3),
+            `Share of flagged streets` = round(share_of_flags, 3),
+            `Positive street-years found` = paste0(found, "/", positive),
+            `False-alarm rate` = round(false_alarm_rate, 3)) %>%
+  kable(caption = "Descriptive distribution of the combined priority screen")
 ```
 
-**Who gains.** The forecast moves flags toward low-income tracts and away from high-income ones. That follows the crashes: low-income streets averaged `r f2(sc("forecast", "Low income", "mean_observed"))` school-hour points a year and high-income streets `r f2(sc("forecast", "High income", "mean_observed"))`. When the forecast replaces the five-year count, `r moves$street_years[moves$change == "forecast only"]` street-years enter the list and as many leave. Of those that enter, `r pc(moves$crash_share[moves$change == "forecast only"])` had a crash that year, against `r pc(moves$crash_share[moves$change == "history only"])` of those that leave. The swap trades quieter streets for busier ones, and `r pc(moves$arterial_share[moves$change == "forecast only"])` of the streets that enter are arterials.
+![Distribution of the combined priority screen.](figures/equity_screen.png)
 
-**Who is hurt when it is wrong.** The two kinds of error have different victims. A miss leaves children on a dangerous street without protection; a false alarm spends a scarce camera and fines drivers where nothing would have happened.
-
-- **Misses fall on district K-8 schools.** They front `r pc(sc("forecast", "District K-8", "share_of_streets", "school type"))` of school streets, but only `r pc(sc("forecast", "District K-8", "caught_rate", "school type"))` of their crash streets are flagged, against `r pc(sc("forecast", "District high", "caught_rate", "school type"))` for district high schools. Their crashes are on quieter local streets, and the model, like the five-year count, leans on traffic volume.
-- **False alarms fall on low-income streets.** A crash-free low-income street is flagged `r f2(sc("forecast", "Low income", "false_alarm_rate") / sc("forecast", "High income", "false_alarm_rate"))` times as often as a crash-free high-income street under the forecast, and `r f2(sc("history", "Low income", "false_alarm_rate") / sc("history", "High income", "false_alarm_rate"))` times under the five-year count. The combined rule keeps the ratio at `r f2(sc("both_high", "Low income", "false_alarm_rate") / sc("both_high", "High income", "false_alarm_rate"))`, which is one more reason to use it for the cameras.
-
-**Is the data even-handed?** If minor crashes go unreported more often in some neighbourhoods, serious crashes make up a larger share of what is reported there. In school hours we do not see that pattern: in 2021 to 2025 KSI crashes were `r pc(rep_share("Low income", "2021-2025"), 1)` of reported school-hour crashes on low-income streets and `r pc(rep_share("High income", "2021-2025"), 1)` on high-income streets. The data cannot rule out under-reporting, but it gives no sign that it biases the list.
-
-**Who pays.** We have no citation data, so this part is descriptive. Fines fall on drivers who pass the camera. `r pc(pays$arterial_share[pays$set == "Forecast top 5%"])` of the forecast's top 5% are arterials, against `r pc(pays$arterial_share[pays$set == "All school streets"])` of all school streets, and arterials carry through traffic. Households near the top streets are more likely to have no car (`r pc(pays$households_without_car[pays$set == "Forecast top 5%"])` against `r pc(pays$households_without_car[pays$set == "All school streets"])`), so residents there are more often the pedestrians who benefit than the drivers who pay. The schools that do not get one of the five cameras also pay; the list makes that trade-off visible.
+ACS tract income has wide margins of error. At 279 of 456 campuses, the 90% interval crosses an income-group cutoff. The [group table](outputs/tables/equity_screen_by_group.csv) also reports results restricted to campuses with more certain income groups. We have no citation records, so we cannot identify who would pay fines.
 
 ## Limitations and safeguards
 
-### Limitations
+Single-year crash counts are noisy. Reported crashes miss near misses and may reflect changes in reporting. Street units can share intersection crashes. School-hour dates approximate individual schedules. Road attributes are snapshots, and camera start dates are unavailable. Our 2023–2025 test years informed model development, so future years are needed to confirm performance independently.
 
-- **Reported crashes only.** Near misses and unreported crashes are missing, and reporting changed in 2019 and 2020.
-- **Single years are noisy.** Even a perfect ranking would often be wrong in a given year, and the five-site replay rests on 30 site-years.
-- **Hours are approximate.** Each school's flasher times are not published.
-- **Units overlap.** A crash at an intersection counts on both streets. The lists remove overlaps on the same street but not across streets.
-- **Snapshots.** Street features are current and bus ridership is from 2019. Camera labels come from an October 2025 map with no start dates. A street that received cameras recently will show fewer crashes, while its lagged history still reflects the years before.
-- **Income groups are uncertain** for most campuses, which is why we compare only low and high income.
-- **The test years informed our choices.** We looked at 2023 to 2025 while building the model, so those results are partly exploratory. The 2020 to 2022 replay and future years are the independent checks.
-
-### Safeguards we recommend
-
-1. **Refit every January and publish** the list, the code and the inputs.
-2. **Show the five-year count beside the forecast.** Use the combined rule for the five cameras and send streets where the two lists disagree to field review.
-3. **Label existing cameras and pilot zones, and record when each starts and stops,** so the model can account for them in later years.
-4. **Keep the 60-day warning period and put fine revenue into permanent traffic calming at the site,** so a camera can move on once a street is fixed.
-5. **Report the income mix of the list every year, and reserve review slots for district K-8 schools,** which the model misses most.
+Publish the model and its annual results. Check school schedules, legal eligibility, crossing demand, recent interventions, and the income mix of reviewed locations before making deployment decisions. Record intervention start and end dates because they can affect future crash histories.
 
 ## Team contributions
 
 | Member | Contribution |
 |---|---|
-| Oscar Luo | dev2 branch: the six-year site replay, camera candidates, calibration and the equity analysis on one list; this report and the pitch deck |
-| Chenyan Zhao | To be completed |
-| Xuanyu Zhou | To be completed |
-| Terry Xu | To be completed |
+| Oscar Luo | Quarto report and presentation materials on `dev2`; original additional analyses are recorded in that branch's history |
+| Chenyan Zhao | Directed the school-hour model and course-metric evaluation changes on `dev`; reviewed the project scope and results with AI coding assistance |
+| Xuanyu Zhou | Team to complete |
+| Terry Xu | Edited the Quarto report to clarify camera eligibility and equity measures on `dev3` |
 
-## Data sources and files {.unnumbered}
+## Reproducibility {.unnumbered}
 
-All tables in this report are read from `outputs/tables/`, and all figures from `figures/`. The 2026 lists are `outputs/ranking_2026_shortlist.csv`, `outputs/ranking_2026_all_streets.csv` and `outputs/camera_candidates_2026.csv`. Earlier notes on methods and decisions are in [`reference/methods_and_decisions.md`](reference/methods_and_decisions.md), and the assignment brief is in [`reference/assignment_brief.pdf`](reference/assignment_brief.pdf).
+Run `Rscript scripts/run_review.R` from the repository root to rebuild the model outputs and figures from committed processed data. Run `quarto render` to regenerate this report in `docs/`. A full raw-data rebuild uses `Rscript scripts/run_all.R` and a Census API key for step 06.

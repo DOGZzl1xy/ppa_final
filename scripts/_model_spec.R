@@ -70,17 +70,3 @@ confusion <- function(x) {
                   sensitivity = TP / na_if(TP + FN, 0L),
                   specificity = TN / na_if(TN + FP, 0L), .groups = "drop")
 }
-
-# Policy weights from the March 2025 OTIS memo. They order streets after the
-# forecast is made; they never enter fitting, model choice or error metrics.
-W <- c(ksi = 5, ped = 3, spd = 1)
-weighted <- function(ksi, ped, spd) W[["ksi"]] * ksi + W[["ped"]] * ped + W[["spd"]] * spd
-
-# Percentile within one year (0-1]. "Both high" keeps the lower of the forecast
-# and five-year-history percentiles, so a street needs support from both lists.
-# The forecast percentile breaks ties, because history has many zeros.
-pct_rank <- function(x) rank(x, ties.method = "average") / length(x)
-both_high <- function(forecast, history) {
-  pf <- pct_rank(forecast)
-  pmin(pf, pct_rank(history)) + 1e-6 * pf
-}

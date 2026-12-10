@@ -24,19 +24,20 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 ## Supporting evidence
 
 - Evaluate all three counts separately using `accuracy_by_outcome.csv`, `annual_validation.csv` and `cv_summary.csv`.
-- Test the decision itself with `13_site_replay.R`: 5, 18 and 91 picks a year in 2020-2022 (refit each year) and 2023-2025 (hold-out).
-- Keep the 2026 lists separate from model validation. The 5/3/1 weights apply only to ordering.
+- Show ROC curves and explain the 1% and 5% diagnostic cutoffs using `figures/roc_by_outcome.png` and `confusion_by_outcome.csv`.
+- Keep the 2026 priority list separate from model validation. See methods sections 2 and 8.
+- The Quarto source and rendered HTML are included. Verify Pages deployment and add each portfolio link.
 
 ## Write-up (Quarto, GitHub Pages)
 
-| Section the brief requires | Status | Where in `index.qmd` |
+| Section the brief requires | Status | Material |
 |---|---|---|
-| Executive summary a city official can read in two minutes, starting with what changes | Done | Executive summary |
-| Exploratory analysis and data cleaning decisions | Done | Section 2 |
-| Full reproducible model-building process, including models tried and dropped | Done | Section 3; code in `scripts/` |
-| Who wins and who loses, backed by error analysis | Done | Section 6 |
-| Limitations and safeguards | Done | Section 7 |
-| Statement of each member's contribution | **Three rows to complete** | Section 8 |
+| Executive summary a city official can read in two minutes, starting with what changes | Done in `index.qmd` | README top section; Methods sections 1-2 and 8 |
+| Exploratory analysis and data cleaning decisions | Done in `index.qmd` | Methods sections 3-4; `figures/crash_trends.png`, `unit_definition.png`; `outcome_sparsity.csv` |
+| Full reproducible model-building process, including models tried and dropped | Done in `index.qmd` | `07_model.R`, `09_models_tried.R`; report section 2 |
+| Who wins and who loses, backed by error analysis | Done in `index.qmd` | Report section 5; `equity_*.csv` and figures |
+| Limitations and safeguards | Done in `index.qmd` | Report section 6 |
+| Statement of each member's contribution | Xuanyu's entry remains to complete | Report section 7 |
 
 ## Repository
 
@@ -44,8 +45,7 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 |---|---|
 | README | Done |
 | Data sources or download scripts | Done (`01_download_data.R`) |
-| Code that renders without errors | `run_review.R` rebuilds steps 07-13 and passes `check_review.R`; `quarto render` builds `docs/` |
-| GitHub Pages | **To do**: Settings > Pages > deploy from `/docs` on the submitted branch, then link from each portfolio |
+| Code that renders without errors | Verified steps 07–12 and checks from committed inputs with `run_review.R`; `quarto render` builds the HTML report |
 
 ## Pitch (5 minutes)
 
@@ -54,5 +54,5 @@ Due: repository and write-up Thursday December 10, 8:00 PM. Pitch Friday Decembe
 | Decision makers, today’s process and where a forecast helps | Methods section 1 |
 | The product: what, at what unit, when | Methods section 2; `outputs/ranking_2026_shortlist.csv` |
 | What changes next month | Methods section 2 |
-| The evidence | `index.qmd` section 4; `figures/site_replay.png`, `figures/roc_by_outcome.png` |
-| Who wins, who loses | `index.qmd` section 6; `figures/equity_screen.png` |
+| The evidence | Methods section 8, `outputs/tables/accuracy_by_outcome.csv` and `figures/roc_by_outcome.png` |
+| Who wins, who loses | Methods section 11; `figures/equity_allocation.png`, `equity_errors.png` |

@@ -1,6 +1,5 @@
 # 08_rank_2026.R
-# The product: a ranking of school-zone streets by predicted 2026 school-hour score,
-# plus camera candidates that rank high on both the forecast and the five-year count.
+# The product: a ranking of school-zone streets by predicted 2026 school-hour score.
 # The model is refitted on every available target year (2016-2025) and predicts
 # 2026 from 2023-2025 history.
 # Main ranking files:
@@ -50,12 +49,6 @@ prioritize <- function(d) mutate(d, p_score = 5 * p_ksi + 3 * p_ped + p_spd)
 pred <- prioritize(fit_predict(train, new))
 full <- prioritize(fit_predict(train, new, window = "all"))
 
-# The city's own measure on our streets: five years of school-hour crashes, 5/3/1.
-hist5 <- panel %>% filter(year %in% (FORECAST_YEAR - 5):(FORECAST_YEAR - 1)) %>% group_by(unit_id) %>%
-  summarise(history = weighted(sum(s_ksish), sum(s_pedsh), sum(s_spdsh)), .groups = "drop")
-pred <- pred %>% left_join(hist5, by = "unit_id") %>%
-  mutate(history = coalesce(history, 0), both = both_high(p_score, history))
-
 ranking <- pred %>%
   left_join(attrs %>% select(unit_id, campus_name, school_type, income_group, income_uncertain, med_income,
                              council, neighborhood, pilot, ase_existing, ase_approved), by = "unit_id") %>%
@@ -65,7 +58,6 @@ ranking <- pred %>%
     school = campus_name, street = stname,
     predicted_score = round(p_score, 2),
     expected_ped_crashes = round(p_ped, 2), expected_speeding_crashes = round(p_spd, 2), expected_ksi_crashes = round(p_ksi, 2),
-    five_year_history_score = history, both_high_percentile = round(both, 3),
     ped_crashes_last3yr = s_pedsh_lag3, speeding_crashes_last3yr = s_spdsh_lag3, ksi_crashes_last3yr = s_ksish_lag3,
     street_length_ft = round(street_ft), street_class,
     school_type, income_group, income_group_uncertain = income_uncertain, tract_median_income = med_income,
@@ -81,9 +73,7 @@ scenarios <- list(
   equal = pred$p_ksi + pred$p_ped + pred$p_spd,
   severity = 10 * pred$p_ksi + 3 * pred$p_ped + pred$p_spd,
   speeding = 5 * pred$p_ksi + 3 * pred$p_ped + 3 * pred$p_spd,
-  per_1000ft = 1000 * pred$p_score / pred$street_ft,
-  history = pred$history,
-  both_high = pred$both
+  per_1000ft = 1000 * pred$p_score / pred$street_ft
 )
 stopifnot(all(pred$street_ft > 0))
 # ---- shortlist: one street per campus; no overlapping zones on the same street
@@ -118,23 +108,7 @@ write.csv(overlap, "outputs/tables/forecast_overlap.csv", row.names = FALSE)
 
 write.csv(ranking,   "outputs/ranking_2026_all_streets.csv", row.names = FALSE)
 write.csv(shortlist, "outputs/ranking_2026_shortlist.csv",   row.names = FALSE)
-
-# ---- camera candidates: streets high on both lists, with and without the
-# corridors that already have speed cameras (October 2025 map layer)
-cams <- bind_rows(lapply(c(all_streets = FALSE, skip_existing_cameras = TRUE), function(skip) {
-  d <- if (skip) filter(ranking, !corridor_cameras_existing) else ranking
-  choose_sites(d, pred$both[match(d$unit_id, pred$unit_id)], conflicts, k = 10) %>% mutate(position = row_number())
-}), .id = "list") %>%
-  mutate(review_rank = match(unit_id, shortlist$unit_id),
-         history_rank = match(unit_id, ranking$unit_id[order(-ranking$five_year_history_score, ranking$rank)])) %>%
-  transmute(list, position, unit_id, campus_id, school, street, both_high_percentile, review_rank, history_rank,
-            predicted_score, five_year_history_score, school_type, income_group, council_district,
-            city_pilot_zone, corridor_cameras_existing)
-write.csv(cams, "outputs/camera_candidates_2026.csv", row.names = FALSE)
-saveRDS(list(ranking = ranking, shortlist = shortlist, cameras = cams), "data/processed/ranking_2026.rds")
-cat("\nCamera candidates (high on both lists):\n")
-print(as.data.frame(cams %>% filter(position <= 5) %>% transmute(list, position, school = substr(school, 1, 30), street,
-  review_rank, history_rank, cam = corridor_cameras_existing)))
+saveRDS(list(ranking = ranking, shortlist = shortlist), "data/processed/ranking_2026.rds")
 
 cat("street units ranked:", nrow(ranking), " | shortlist after de-duplication:", nrow(shortlist), "\n\nTop 15 of the shortlist:\n")
 print(as.data.frame(shortlist %>% head(15) %>%

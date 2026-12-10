@@ -328,6 +328,7 @@ Running 12_annual_validation.R
 1  annual_refit 2023     ksi 1826  0.02245345     0.02305807 0.04252522 0.1451087 0.8241306
 2  annual_refit 2023     ped 1826  0.09857612     0.10069676 0.15750024 0.3093476 0.7832376
 3  annual_refit 2023     spd 1826  0.02957284     0.02634847 0.05131894 0.1670180 0.8540689
+Running check_review.R
 4  annual_refit 2024     ksi 1826  0.01861993     0.02194897 0.03878279 0.1390803 0.7762849
 5  annual_refit 2024     ped 1826  0.10240964     0.09745394 0.15547599 0.3196642 0.8090762
 6  annual_refit 2024     spd 1826  0.02792990     0.02870887 0.05176569 0.1646729 0.7902794
@@ -343,5 +344,5 @@ Running 12_annual_validation.R
 16        fixed 2025     ksi 1826  0.02792990     0.02067880 0.04516646 0.1634996 0.7955518
 17        fixed 2025     ped 1826  0.09419496     0.09512959 0.14746156 0.2957444 0.8097180
 18        fixed 2025     spd 1826  0.01971522     0.02336482 0.04056946 0.1370001 0.7405649
-Running check_review.R
 Verified count forecasts, time splits, district coverage, event metrics, group totals and 2026 shortlist.
+Verified the combined priority screen's group totals.
