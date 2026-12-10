@@ -149,7 +149,7 @@ Publish the model and its annual results. Check school schedules, legal eligibil
 | Oscar Luo | Quarto report and presentation materials on `dev2`; original additional analyses are recorded in that branch's history |
 | Chenyan Zhao | Directed the school-hour model and course-metric evaluation changes on `dev`; reviewed the project scope and results with AI coding assistance |
 | Xuanyu Zhou | Team to complete |
-| Terry Xu | Edited the Quarto report to clarify camera eligibility and equity measures on `dev3` |
+| Terry Xu | Edited the Quarto report to clarify camera eligibility and equity measures on `quarto` |
 
 ## Reproducibility {.unnumbered}
 
