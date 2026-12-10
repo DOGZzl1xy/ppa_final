@@ -10,6 +10,8 @@
 #   G. two-part model: logistic "any crash?" x Poisson "how many, if any"
 #   H. all-hours comparator
 #   I. campus as the unit instead of campus x street
+#   J. + school type
+#   K. + five-year school-hour history of the same type
 # Output: outputs/tables/models_tried.csv, outputs/tables/models_tried_campus_unit.csv
 
 suppressPackageStartupMessages({
@@ -70,6 +72,31 @@ res$G <- evaluate(two_part, "G. Two-part (logistic x Poisson)", "Two fits per ou
 res$H <- evaluate(fit_predict(tr, te, window = "all"), "H. All hours",
                   "Different count target. Only school-hour presence AUC is comparable.") %>%
   mutate(across(c(mean_predicted, MAE, RMSE), ~ NA_real_))
+# J. School type: younger children walk to different streets. Widener, the only
+# special-education campus, is pooled with district K-8.
+stypes <- readRDS("data/processed/unit_attributes.rds") %>%
+  transmute(unit_id, stype = ifelse(school_type == "District special education (Widener)", "District K-8", school_type))
+trJ <- left_join(tr, stypes, by = "unit_id"); teJ <- left_join(te, stypes, by = "unit_id")
+predJ <- fit_predict(trJ, teJ, rhs = paste(RHS, "+ stype"))
+res$J <- evaluate(predJ, "J. + school type", "Same AUC; see models_tried_k8.csv for K-8 detection")
+
+# K. Five-year history, the window the city uses. Five-year lags start in 2018,
+# so glm drops the 2016-2017 training rows.
+res$K <- evaluate(fit_predict(tr, te, rhs = paste(RHS, "+ log1p(s_OUT_lag5)")), "K. + five-year history",
+                  "Trains on 2018-2022 because five-year lags start in 2018")
+
+# K-8 detection on one combined list: top 5% a year by the 5/3/1 forecast
+k8_caught <- function(pred) {
+  p <- pred %>% select(-any_of("stype")) %>% left_join(stypes, by = "unit_id") %>%
+    mutate(score = weighted(p_ksi, p_ped, p_spd), crash = s_pedsh + s_ksish > 0) %>%
+    group_by(year) %>% mutate(flag = rank(-score, ties.method = "first") <= round(n() * .05)) %>% ungroup()
+  p %>% group_by(k8 = stype == "District K-8") %>%
+    summarise(crash_streets = sum(crash), caught = sum(flag & crash), caught_rate = caught / crash_streets, .groups = "drop")
+}
+k8 <- bind_rows(`A. School-hours model` = k8_caught(fit_predict(tr, te)), `J. + school type` = k8_caught(predJ), .id = "model")
+write.csv(k8, "outputs/tables/models_tried_k8.csv", row.names = FALSE)
+print(as.data.frame(k8))
+
 out <- bind_rows(res)
 print(as.data.frame(out %>% select(-notes)))
 write.csv(out, "outputs/tables/models_tried.csv", row.names = FALSE)

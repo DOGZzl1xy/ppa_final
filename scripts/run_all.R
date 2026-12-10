@@ -16,6 +16,7 @@ steps <- c(
   "10_figures.R",              # figures for the write-up
   "11_equity.R",               # who wins, who loses
   "12_annual_validation.R",    # out-of-time errors by year and crash type
+  "13_site_replay.R",          # replay five, 18 and 91 picks a year against later crashes
   "check_review.R"             # verify model metrics and 2026 rankings
 )
 for (s in steps) {

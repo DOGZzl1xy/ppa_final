@@ -131,3 +131,19 @@ g <- ggplot(err, aes(error, lag_error)) + geom_hline(yintercept = 0, colour = "g
        subtitle = "Mean annual errors, 2023–2025. Each street is paired with its five nearest non-overlapping neighbours. Panel scales vary.",
        x = "Observed minus predicted crashes", y = "Mean error of neighbours") + base
 ggsave("figures/moran_scatter.png", g, width = 11, height = 4.3, dpi = 150)
+
+# ---- 6. Calibration of the combined score -------------------------------------
+cal <- res$test %>% select(unit_id, year, outcome, actual, predicted) %>%
+  pivot_wider(names_from = outcome, values_from = c(actual, predicted)) %>%
+  mutate(pred = weighted(predicted_ksi, predicted_ped, predicted_spd), obs = weighted(actual_ksi, actual_ped, actual_spd),
+         decile = ntile(pred, 10)) %>%
+  group_by(decile) %>% summarise(n = n(), predicted = mean(pred), observed = mean(obs), .groups = "drop")
+write.csv(cal, "outputs/tables/calibration_score.csv", row.names = FALSE)
+g <- ggplot(cal, aes(predicted, observed)) +
+  geom_abline(slope = 1, intercept = 0, colour = "grey60", linetype = "22") +
+  geom_line(colour = BLUE, linewidth = .7) + geom_point(colour = BLUE, size = 2.4) +
+  coord_equal(xlim = c(0, max(cal$predicted, cal$observed) * 1.05), ylim = c(0, max(cal$predicted, cal$observed) * 1.05)) +
+  labs(title = "Predicted and observed school-hour scores agree",
+       subtitle = "Street-years in 2023-2025 grouped into ten equal bins by forecast. Score = 5 x KSI + 3 x pedestrian + 1 x speeding-related.",
+       x = "Mean forecast score", y = "Mean observed score") + base
+ggsave("figures/calibration.png", g, width = 6.2, height = 5.6, dpi = 150)
