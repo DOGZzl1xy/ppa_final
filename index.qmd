@@ -37,7 +37,7 @@ In 2023–2025, a pedestrian crash occurred in 40.3% of cases when a street rank
 
 **How the city could use it.** Each January the city can refit the models with the latest year of crashes and publish a new ranking. Transportation staff can start field reviews at the top of the list and decide whether a street needs a crossing study, signal changes or speed management. Police and crossing guards can be scheduled for arrival and dismissal on the highest-ranked streets. Schools can tell families which nearby streets carry the most expected risk and suggest safer routes, and school-bus funding can go first to campuses where walking is most dangerous. Within state law, the ranking can also inform where school-zone speed cameras go next, as the [policy example](#policy-example) shows. Section 7.3 sets out [who wins and who pays](#who-wins-who-pays).
 
-The [pitch slides](https://oscarcarrotluo.github.io/school-streets-pitch/) present the project in five minutes.
+The [pitch slides](https://oscarcarrotluo.github.io/school-streets-pitch/) summarize the project.
 
 ## From past crashes to next year’s priorities
 
