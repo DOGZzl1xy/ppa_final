@@ -29,9 +29,15 @@ pct <- function(x) sprintf("%.1f%%", 100 * x)
 
 ## Executive summary {.unnumbered}
 
-This project helps Philadelphia decide which streets around schools to prioritise for traffic safety improvements. From 2021 to 2025, 330 of 456 campuses recorded no fatal or serious-injury crashes during school hours. Counting those crashes alone leaves most campuses tied and gives the city little guidance on where to act first.
+**Which streets around schools should Philadelphia’s transportation team investigate first?** For 2026, Market Street at Freire Charter School leads the [citywide ranking](#citywide-ranking), followed by North Broad Street at Multi-Cultural Academy and at YES Philly. Six of the first ten locations are on Broad Street.
 
-The [2026 citywide ranking](#citywide-ranking) covers **1,826 campus–street pairs**. Each entry shows the street’s priority rank and three forecasts for school hours — the expected numbers of pedestrian, speeding-related and fatal or serious-injury crashes.
+Past reports alone leave many schools tied. Across 456 campuses, 330 had no reported fatal or serious-injury (KSI) crash during school hours in 2021–2025. We use nearby crashes and street conditions alongside each street’s own history to forecast pedestrian, speeding-related and KSI crashes. The resulting ranking covers 1,826 campus–street pairs and shows which type of crash drives each location’s priority.
+
+In 2023–2025, a pedestrian crash occurred in 40.3% of cases when a street ranked in the top 5% for pedestrian crashes that year, compared with 8.8% overall. Yet this screen identified only 22.9% of all affected street-years and just 10.5% at district K–8 schools. The city should keep school referrals open alongside the ranking so that reported hazards outside the top group still receive attention.
+
+**How the city could use it.** Each January the city can refit the models with the latest year of crashes and publish a new ranking. Transportation staff can start field reviews at the top of the list and decide whether a street needs a crossing study, signal changes or speed management. Police and crossing guards can be scheduled for arrival and dismissal on the highest-ranked streets. Schools can tell families which nearby streets carry the most expected risk and suggest safer routes, and school-bus funding can go first to campuses where walking is most dangerous. Within state law, the ranking can also inform where school-zone speed cameras go next, as the [policy example](#policy-example) shows. Section 7.3 sets out [who wins and who pays](#who-wins-who-pays).
+
+The [pitch slides](https://oscarcarrotluo.github.io/school-streets-pitch/) present the project in five minutes.
 
 ## From past crashes to next year’s priorities
 
@@ -396,6 +402,37 @@ All three North Broad Street locations in the first five overlap an existing cam
 For a programme requiring distinct sites, each alternative retained at least four of the first five sites. Three appeared in every top five — Freire Charter School on Market Street, Multi-Cultural Academy on North Broad Street and YES Philly on North Broad Street. After these exclusions the length-adjusted shortlist kept five of the original ten sites, compared with six in the unrestricted citywide comparison. [Shortlist scenarios](outputs/tables/forecast_scenarios.csv) · [Shortlist overlap](outputs/tables/forecast_overlap.csv)
 
 </details>
+
+### Who wins, who pays {#who-wins-who-pays}
+
+```{r who-pays}
+#| include: false
+attrs <- readRDS("data/processed/unit_attributes.rds")
+combined <- readRDS("data/processed/model_results.rds")$test %>%
+  select(unit_id, year, outcome, predicted) %>%
+  pivot_wider(names_from = outcome, values_from = predicted) %>%
+  left_join(attrs %>% select(unit_id, pct_nocar, pct_poverty), by = "unit_id") %>%
+  mutate(priority = 5 * ksi + 3 * ped + spd) %>%
+  group_by(year) %>% arrange(desc(priority), unit_id, .by_group = TRUE) %>%
+  mutate(flag = row_number() <= round(n() * .05)) %>% ungroup()
+around <- function(d) c(nocar = mean(d$pct_nocar, na.rm = TRUE), poverty = mean(d$pct_poverty, na.rm = TRUE))
+all_ctx <- around(combined)
+sel_ctx <- around(filter(combined, flag))
+grp <- function(d, g) screen[screen$dimension == d & screen$group == g, ]
+lo <- grp("income_group", "Low income"); hi <- grp("income_group", "High income")
+k8 <- grp("school_type", "District K-8"); hs <- grp("school_type", "District high")
+stopifnot(sum(combined$flag) == sum(screen$flagged[screen$dimension == "income_group"]))
+```
+
+These figures come from the historical check in Section 6.3: the combined list that selected the highest 5% of locations in each year from 2023 to 2025.
+
+**Who wins.** Students and families who walk on the selected streets, if the city acts on the list. Low-income tracts held `r pct(lo$share_of_streets)` of street-years but `r pct(lo$share_of_flags)` of selections. Around the selected streets, `r pct(sel_ctx[["nocar"]])` of households had no car, compared with `r pct(all_ctx[["nocar"]])` around all school streets. More of the people who would benefit from safer crossings and slower traffic rely on walking.
+
+**Who pays.** The city pays first, in staff time for field reviews, in crossing guards and police at arrival and dismissal, and in the cost of any changes. Time spent on ranked streets is time not spent at schools lower on the list. If speed cameras follow the ranking, drivers who speed on those streets pay the fines. The selected streets sat in tracts with an average poverty rate of `r pct(sel_ctx[["poverty"]])`, against `r pct(all_ctx[["poverty"]])` across all school streets, so enforcement would fall more often in poorer neighbourhoods. We have no citation records and cannot say who those drivers are or where they live.
+
+**Who is hurt when the model is wrong.** Among street-years without a pedestrian or KSI crash, `r pct(lo$false_alarm_rate)` in low-income tracts were selected, compared with `r pct(hi$false_alarm_rate)` in high-income tracts. A false alarm costs a visit, and under enforcement it could bring fines without a matching safety need. Missed hazards fall hardest on district K–8 schools. The combined list found `r k8$found` of `r k8$positive` affected street-years there, against `r hs$found` of `r hs$positive` at district high schools.
+
+**Safeguards.** Warn drivers before fines begin and spend fine revenue on permanent traffic calming along the same streets. Keep a referral channel and reserved review slots for district K–8 schools. Publish the income and school-type mix of each year’s selections alongside the errors.
 
 ## Team contributions
 
