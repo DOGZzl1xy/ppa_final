@@ -56,6 +56,8 @@ A single crash may enter several categories. These counts measure reported event
 
 Three Poisson regressions estimate annual counts of pedestrian, speeding-related and fatal or serious-injury crashes. The target and the street's own type-specific lagged counts use the same school-hour definition. Broader context uses all hours to help with sparse outcomes. Year effects adjust for common shifts by category. For a future year we reuse the latest estimated year effect. See `scripts/_model_spec.R`.
 
+Following the Week 9 count-model lab, we calculate the mean, sample variance and share of zeros for each outcome in the 2016–2022 training panel. These describe observed counts across streets. The Poisson mean–variance assumption applies conditional on the predictors.
+
 We keep 2020 and 2021. Excluding those training targets removes 29% of training observations. Pedestrian AUC moves from 0.801 to 0.800, speeding-related AUC from 0.803 to 0.801 and KSI AUC from 0.799 to 0.791. Earlier pandemic observations can still appear in lagged features. Forecasts for 2026 use 2023–25 crash history.
 
 ## 6. Predictors
@@ -116,7 +118,7 @@ Spatial MAEs were close to the training errors. None of the three residual tests
 
 ## 9. Models tried and dropped
 
-`models_tried.csv` records the modelling process by outcome. We tested removing year effects, pandemic training targets, broader road context or bus activity, adding neighbourhood effects and fitting a two-part logistic and Poisson model. The two-part fit changed each AUC by less than 0.003 and required twice as many fits. We kept the simpler Poisson models with year effects and street context.
+`models_tried.csv` records the modelling process by outcome. We tested removing year effects, pandemic training targets, broader road context or bus activity and adding neighbourhood effects. We kept the school-hour Poisson models with year effects and street context.
 
 The all-hours experiment predicts a different quantity. We record only its discrimination for each school-hour event in the model development table. The campus experiment in `models_tried_campus_unit.csv` uses a different unit and cannot identify a street.
 

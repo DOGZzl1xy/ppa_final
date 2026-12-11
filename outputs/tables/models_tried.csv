@@ -17,9 +17,6 @@
 "F. + neighbourhood fixed effects","Adds neighborhood indicators","ksi",5478,0.0230010952902519,0.0213978927482536,0.0418384122673362,0.151385097738031,0.714451510477545
 "F. + neighbourhood fixed effects","Adds neighborhood indicators","ped",5478,0.0983935742971888,0.0988810048959047,0.153860371983298,0.3119958521912,0.800815000434772
 "F. + neighbourhood fixed effects","Adds neighborhood indicators","spd",5478,0.0257393209200438,0.0250902983361163,0.0470287961955107,0.158071875647785,0.76815529501167
-"G. Two-part (logistic x Poisson)","Two fits per outcome","ksi",5478,0.0230010952902519,0.0219340654879091,0.042219856617624,0.149528654546697,0.79886232180944
-"G. Two-part (logistic x Poisson)","Two fits per outcome","ped",5478,0.0983935742971888,0.0976059416978143,0.152310212681876,0.308314035887723,0.802567819277845
-"G. Two-part (logistic x Poisson)","Two fits per outcome","spd",5478,0.0257393209200438,0.0253015039466237,0.0472139320219644,0.156886244805005,0.802794061770613
 "H. All hours","Different count target. Only school-hour presence AUC is comparable.","ksi",5478,0.0230010952902519,NA,NA,NA,0.810412323616952
 "H. All hours","Different count target. Only school-hour presence AUC is comparable.","ped",5478,0.0983935742971888,NA,NA,NA,0.800356097234224
 "H. All hours","Different count target. Only school-hour presence AUC is comparable.","spd",5478,0.0257393209200438,NA,NA,NA,0.799895511045975

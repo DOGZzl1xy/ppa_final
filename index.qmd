@@ -29,17 +29,15 @@ pct <- function(x) sprintf("%.1f%%", 100 * x)
 
 ## Executive summary {.unnumbered}
 
-**Which streets around schools should Philadelphia’s transportation team investigate first?** For 2026, Market Street at Freire Charter School leads the [citywide ranking](#citywide-ranking), followed by North Broad Street at Multi-Cultural Academy and at YES Philly. Six of the first ten locations are on Broad Street.
+This project helps Philadelphia decide which streets around schools to prioritise for traffic safety improvements. From 2021 to 2025, 330 of 456 campuses recorded no fatal or serious-injury crashes during school hours. Counting those crashes alone leaves most campuses tied and gives the city little guidance on where to act first.
 
-Past reports alone leave many schools tied. Across 456 campuses, 330 had no reported fatal or serious-injury (KSI) crash during school hours in 2021–2025. We use nearby crashes and street conditions alongside each street’s own history to forecast pedestrian, speeding-related and KSI crashes. The resulting ranking covers 1,826 campus–street pairs and shows which type of crash drives each location’s priority.
-
-In 2023–2025, a pedestrian crash occurred in 40.3% of cases when a street ranked in the top 5% for pedestrian crashes that year, compared with 8.8% overall. Yet this screen identified only 22.9% of all affected street-years and just 10.5% at district K–8 schools. The city should keep school referrals open alongside the ranking so that reported hazards outside the top group still receive attention.
+The [2026 citywide ranking](#citywide-ranking) covers **1,826 campus–street pairs**. Each entry shows the street’s priority rank and three forecasts for school hours — the expected numbers of pedestrian, speeding-related and fatal or serious-injury crashes.
 
 ## From past crashes to next year’s priorities
 
 ### Why look beyond a school’s crash history?
 
-Crash reports tell us where people have already been hurt. For prevention, the city also needs to recognise streets where severe crashes have been rare. A five-year KSI count alone gives the same value of zero to 72% of campuses. Some of those streets carry heavy traffic, while others are quiet side streets. Their surroundings help distinguish them.
+A busy arterial and a quiet side street can both go several years without a reported crash in which someone was killed or seriously injured (KSI). To distinguish streets with similar KSI histories, we also use less severe crash reports, crashes on nearby roads and features such as street class and signal counts.
 
 ### Why rank individual streets?
 
@@ -180,27 +178,28 @@ We trained on 2016–2022 (12,782 street-years). We held the coefficients and 20
 
 Street class helps explain why two streets with similar crash histories can receive different forecasts. Holding the other predictors fixed, the 2016–2022 models predicted about **62% fewer pedestrian crashes and 81% fewer KSI crashes** on a local street than on a major arterial. These differences describe associations among streets. They do not establish what would happen if the city redesigned a road. The [coefficient table](outputs/tables/coefficients.csv) gives estimates for all three outcomes.
 
-### Do so many zeros require a different model?
+### How often do school streets record a crash?
 
-In the test period, 91.2% of pedestrian, 97.5% of speeding-related and 97.7% of KSI street-years had no event. A rare outcome can produce many zeros even under an ordinary Poisson model. We checked the fitted models against their training data.
+We summarised the observed school-hour counts across the 12,782 street-years used for training. For each crash type, we calculated the share of street-years with zero crashes and compared the sample mean with the sample variance.
 
-```{r poisson-check}
-fits <- readRDS("data/processed/model_results.rds")$models
+```{r training-counts}
+training <- readRDS("data/processed/panel_street.rds") %>%
+  filter(between(year, 2016, 2022))
 bind_rows(lapply(OUTCOMES, function(o) {
-  m <- fits[[o]]
+  y <- training[[paste0("s_", o, "sh")]]
   data.frame(Outcome = OUTCOME_NAMES[[o]],
-             Observed = pct(mean(m$y == 0)),
-             Expected = pct(mean(exp(-fitted(m)))),
-             Dispersion = round(sum(residuals(m, type = "pearson")^2) / df.residual(m), 2))
-})) %>% kable(col.names = c("Outcome", "Observed zeros", "Poisson zeros", "Dispersion"),
-              caption = "Training diagnostics for the three Poisson fits, 2016 to 2022")
+             Mean = mean(y), Variance = var(y), Zero = pct(mean(y == 0)))
+})) %>% kable(digits = 4, col.names = c("Outcome", "Mean", "Variance", "Share with zero crashes"),
+              caption = "Observed school-hour crashes per street-year, 2016 to 2022")
 ```
 
-The fitted zero shares are within half a percentage point of the observed shares. Pearson dispersion divides the sum of squared Pearson residuals by residual degrees of freedom. Values near one suggest that conditional variation is broadly in line with Poisson expectations. We found little aggregate evidence of excess zeros or strong overdispersion to motivate a separate zero process or negative binomial fit. These checks can hide local errors, so we also examined later years and subgroups.
+In 98.4% of street-years there was no KSI crash. This helps explain why a street’s own severe crash history often gives little information for ranking it against other streets.
+
+The variance was close to the mean for speeding-related and KSI crashes. Pedestrian counts varied more, with a variance of 0.1776 and a mean of 0.1317. A Poisson model assumes equal mean and variance for observations with the same predictor values. These summaries pool different kinds of streets, so they cannot establish whether that assumption holds after accounting for street conditions. We assess predictive performance on later years and in held-out districts.
 
 ### Models tried and why we kept the school-hour model {#model-comparison}
 
-We chose the school-hour model because it estimates crashes during the hours when schools are typically active and ranks streets about as well as more complex alternatives. The table compares how often each method ranks a street-year with a crash above one without, as measured by the area under the ROC curve (AUC). The [full comparison](outputs/tables/models_tried.csv) includes count errors for models with the same target.
+We compared how the choice of predictors, training years and time window affected each forecast. The area under the ROC curve (AUC) measures how often a model ranks a street-year with a crash above one without. The [full comparison](outputs/tables/models_tried.csv) includes count errors for models with the same target.
 
 ```{r tried}
 tried %>% select(model, outcome, AUC) %>%
@@ -215,8 +214,6 @@ tried %>% select(model, outcome, AUC) %>%
 **Year effects helped estimate total KSI crashes (B, C).** Removing them lowered mean absolute error (MAE) from 0.0423 to 0.0378, yet the predicted mean fell to 0.017 crashes per street-year against 0.023 observed. The retained model predicted 0.022. When most counts are zero, predicting very small numbers can reduce MAE while understating the total burden. We also kept 2020–2021 because dropping those training years removed 29% of observations and reduced KSI AUC to 0.791.
 
 **Local measures provided mixed benefits (E, F).** Removing bus activity changed AUC little and raised pedestrian root mean squared error (RMSE) from 0.308 to 0.310. We kept this proxy for pedestrian activity, though its added value was small. We left out neighbourhood indicators because they reduced speeding AUC to 0.768 and KSI AUC to 0.714.
-
-**A two-stage model offered little improvement (G).** We estimated the probability of any crash and multiplied it by the expected count among positive cases. This required six fits instead of three. Pedestrian AUC rose from 0.801 to 0.803 and MAE fell from 0.154 to 0.152. The AUC change was below 0.003 for every outcome, so we kept the simpler model.
 
 **The time window and street unit determine what schools can learn (H, I).** The all-hours model ranked school-hour KSI events slightly better (0.810 versus 0.799), but its predicted counts include nights and weekends. A [campus-level alternative](outputs/tables/models_tried_campus_unit.csv) pooled all frontages into 1,368 campus-years. Schools need both pieces of information to connect a forecast to a particular route during the school day.
 

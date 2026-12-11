@@ -7,7 +7,6 @@
 #   D. history only (the street's own past crashes, nothing else)
 #   E. without SEPTA bus activity
 #   F. with neighbourhood fixed effects
-#   G. two-part model: logistic "any crash?" x Poisson "how many, if any"
 #   H. all-hours comparator
 #   I. campus as the unit instead of campus x street
 # Output: outputs/tables/models_tried.csv, outputs/tables/models_tried_campus_unit.csv
@@ -52,18 +51,6 @@ res$E <- evaluate(fit_predict(tr, te, rhs = sub(" \\+ log1p\\(bus_activity\\)", 
 
 res$F <- evaluate(fit_predict(tr, te, rhs = paste(RHS, "+ nb")), "F. + neighbourhood fixed effects",
                   "Adds neighborhood indicators")
-
-# G. two-part model
-two_part <- te
-for (o in OUTCOMES) {
-  y  <- paste0("s_", o, "sh")
-  d  <- tr; d$any <- as.integer(d[[y]] > 0)
-  f  <- model_formula(o)
-  m1 <- glm(update(f, any ~ .), binomial, d)                 # any crash of this type?
-  m2 <- glm(f, poisson, tr[tr[[y]] > 0, ])                   # how many, among streets with at least one
-  two_part[[paste0("p_", o)]] <- predict(m1, te, type = "response") * predict(m2, te, type = "response")
-}
-res$G <- evaluate(two_part, "G. Two-part (logistic x Poisson)", "Two fits per outcome")
 
 # All-day counts have a different scale. Record only discrimination for the
 # school-hour event per type in the model development appendix.
