@@ -1,8 +1,12 @@
 # Which five Philadelphia school streets deserve a closer look in 2026?
 
-**MUSA 5080 Final Challenge · Fall 2026**
+**MUSA 5080 Final Challenge · Fall 2026** · Oscar Luo, Chenyan Zhao, Xuanyu Zhou, Terry Xu
 
-We forecast **three school-hour crash counts** for each of Philadelphia's 1,826 campus–street pairs. The models cover pedestrian, speeding-related and fatal or serious-injury (KSI) crashes. We use weekdays from 7 am to before 4 pm, excluding July and August. This approximates school activity. Individual bell schedules, closures and student involvement are unknown.
+**[Read the report](https://dogzzl1xy.github.io/ppa_final/)** · **[Pitch slides](https://oscarcarrotluo.github.io/school-streets-pitch/)**
+
+Philadelphia chose its first school zones for speed cameras by adding up past crashes. We give the city a yearly forecast instead: expected pedestrian, speeding-related and fatal or serious-injury (KSI) crashes during school hours for each of the 1,826 streets that front a school. Every spring, OTIS gets a ranked list of the streets to review next. Using the city's own 5/3/1 crash weights, the top 5% of streets by our forecast found 37% more street-years with a pedestrian or KSI crash than a ranking built from the previous five years of crashes.
+
+School hours are weekdays from 7 am to before 4 pm, excluding July and August.
 
 ## How well do the models predict?
 
@@ -24,13 +28,13 @@ Each diagnostic screen flags the highest 5% of predictions for one outcome each 
 
 After validation, we refit through 2025 and turn the three predicted counts into a [2026 priority list](outputs/ranking_2026_shortlist.csv). The 5/3/1 weights enter only at this step. The shortlist keeps one street per campus and skips overlapping segments on the same street. Sites can return in later years.
 
-The five places are candidates for review. The current [city ordinance](https://codelibrary.amlegal.com/codes/philadelphia/latest/philadelphia_pa/0-0-0-286383) names seven specific school-zone segments and permits up to five active at once. The citywide screen does not confer eligibility or estimate the effect of installing or removing a camera. Verify school travel times, road limits and recent interventions separately.
+The five streets are where field review should start in 2026. None of them is one of the seven current pilot zones. A field visit then checks observed speeds, crossing demand and recent changes before the city decides on cameras, crossing guards or traffic calming.
 
 [2026 shortlist](outputs/ranking_2026_shortlist.csv) · [All street forecasts](outputs/ranking_2026_all_streets.csv) · [Methods](reference/methods_and_decisions.md) · [Assignment checklist](reference/assignment_checklist.md)
 
 ## Rebuild from committed data
 
-From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`, `scales` and `ggplot2` installed, run
+From the repository root with R 4.3+ and `sf`, `dplyr`, `tidyr`, `knitr`, `pROC`, `spdep`, `scales` and `ggplot2` installed, plus [Quarto](https://quarto.org), run
 
 ```bash
 Rscript scripts/run_review.R
@@ -97,11 +101,6 @@ tidycensus::census_api_key("YOUR_KEY", install = TRUE)
 
 Exact service URLs are in `scripts/01_download_data.R`.
 
-## Status
-
-The analysis and rendered Quarto report are ready for team review. GitHub Pages deployment, portfolio links, Xuanyu's contribution entry and the final pitch still need team review.
-
-
 ## Report
 
-The [Quarto source](index.qmd) renders to [HTML](docs/index.html). The report evaluates the three school-hour count models separately, then describes the combined 2026 priority list and its distribution across groups.
+The [Quarto source](index.qmd) renders to the [project website](https://dogzzl1xy.github.io/ppa_final/). It covers the decision, data cleaning and exploration, the models we tried, validation against simple baselines and the city's current scoring, the 2026 review list, and who gains and who loses.
