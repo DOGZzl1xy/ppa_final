@@ -7,7 +7,6 @@ author:
   - Xuanyu Zhou
   - Terry Xu
 date: "December 10, 2026"
-sidebar: report
 ---
 
 ```{r setup}
