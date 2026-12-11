@@ -74,6 +74,6 @@
     "href": "index.html#reproducibility",
     "title": "Which school streets in Philadelphia need attention first?",
     "section": "Reproducibility",
-    "text": "Reproducibility\nRun Rscript scripts/run_review.R from the repository root to rebuild the model outputs and figures from committed processed data. Run quarto render to regenerate this report in docs/. The searchable ranking uses jsonlite and the local ranking-table.html template. A full raw-data rebuild uses Rscript scripts/run_all.R and a Census API key for step 06."
+    "text": "Reproducibility\nThe GitHub repository contains the data, code and report source. Follow the README instructions to reproduce the results."
   }
 ]

@@ -12,15 +12,52 @@ website:
     left:
       - href: index.qmd
         text: Report
+      - href: "index.qmd#citywide-ranking"
+        text: 2026 ranking
     right:
       - icon: github
-        href: https://github.com/DOGZzl1xy/ppa_final
+        text: GitHub
+        href: https://github.com/DOGZzl1xy/ppa_final/tree/quarto
+  sidebar:
+    id: report
+    title: "Report index"
+    style: docked
+    collapse-level: 2
+    contents:
+      - text: "Executive summary"
+        href: "index.qmd#executive-summary"
+      - text: "2026 citywide ranking"
+        href: "index.qmd#citywide-ranking"
+      - section: "Research and methods"
+        contents:
+          - text: "1 · Research question"
+            href: "index.qmd#from-past-crashes-to-next-years-priorities"
+          - text: "2 · Data and cleaning"
+            href: "index.qmd#data-and-unit-of-analysis"
+          - text: "3 · Model building"
+            href: "index.qmd#model-building"
+          - text: "4 · Validation"
+            href: "index.qmd#validation"
+          - text: "5 · Robustness"
+            href: "index.qmd#robustness"
+      - section: "Findings and use"
+        contents:
+          - text: "6 · Equity and errors"
+            href: "index.qmd#who-benefits-and-who-might-be-overlooked"
+          - text: "7 · City applications"
+            href: "index.qmd#how-the-city-can-use-the-ranking"
+      - section: "Project"
+        contents:
+          - text: "8 · Team contributions"
+            href: "index.qmd#team-contributions"
+          - text: "Reproducibility"
+            href: "index.qmd#reproducibility"
 
 format:
   html:
     theme: flatly
-    toc: true
-    toc-depth: 2
+    toc: false
+    include-after-body: report-index.html
     number-sections: true
     code-fold: true
     code-tools: true

@@ -38,7 +38,13 @@ From the repository root with R 4.4+ and `sf`, `dplyr`, `tidyr`, `pROC`, `spdep`
 Rscript scripts/run_review.R
 ```
 
-This runs steps 07–12 and checks without network access. Step 10 uses the committed map geometry in `data/processed/figure_context.rds`. Run `Rscript scripts/check_review.R` separately to verify count errors, event flags, group totals, spatial folds and shortlist consistency. Run `quarto render` to regenerate the report in `docs/`.
+This runs steps 07–12 and checks without network access. Step 10 uses the committed map geometry in `data/processed/figure_context.rds`. Run `Rscript scripts/check_review.R` separately to verify count errors, event flags, group totals, spatial folds and shortlist consistency.
+
+To rebuild the website, run the following command from the repository root with the Quarto CLI installed. The searchable ranking uses `jsonlite` and the included `ranking-table.html` template. Open `docs/index.html` to view the result.
+
+```bash
+quarto render
+```
 
 ## Repository layout
 

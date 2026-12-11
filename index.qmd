@@ -7,6 +7,7 @@ author:
   - Xuanyu Zhou
   - Terry Xu
 date: "December 10, 2026"
+sidebar: report
 ---
 
 ```{r setup}
@@ -413,4 +414,4 @@ All four team members helped develop the project idea, define the research quest
 
 ## Reproducibility {.unnumbered}
 
-Run `Rscript scripts/run_review.R` from the repository root to rebuild the model outputs and figures from committed processed data. Run `quarto render` to regenerate this report in `docs/`. The searchable ranking uses `jsonlite` and the local `ranking-table.html` template. A full raw-data rebuild uses `Rscript scripts/run_all.R` and a Census API key for step 06.
+The [GitHub repository](https://github.com/DOGZzl1xy/ppa_final/tree/quarto) contains the data, code and report source. Follow the [README instructions](https://github.com/DOGZzl1xy/ppa_final/blob/quarto/README.md#rebuild-from-committed-data) to reproduce the results.
